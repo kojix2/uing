@@ -21,6 +21,7 @@ jobs:
             mingw-w64-ucrt-x86_64-crystal
             mingw-w64-ucrt-x86_64-shards
             mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-openssl
             git
 
       - name: Install dependencies
