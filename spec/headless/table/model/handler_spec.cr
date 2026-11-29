@@ -85,6 +85,16 @@ describe UIng::Table::Model::Handler do
       failing.column_type { |_column| raise "column type failed" }
       expect_raises(Exception, /column type failed/) { failing.to_unsafe }
     end
+
+    it "defaults to a string type for out-of-range column indexes" do
+      handler = UIng::Table::Model::Handler.new
+      handler.num_columns { 1 }
+      handler.column_type { |_column| UIng::Table::Value::Type::Int }
+
+      call_column_type(handler, -1).should eq(UIng::Table::Value::Type::String)
+      call_column_type(handler, 0).should eq(UIng::Table::Value::Type::Int)
+      call_column_type(handler, 1).should eq(UIng::Table::Value::Type::String)
+    end
   end
 
   describe "reading cells" do

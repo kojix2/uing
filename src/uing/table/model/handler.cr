@@ -20,112 +20,74 @@ module UIng
         protected getter cell_value_callback : Proc(LibC::Int, LibC::Int, Value?)?
         protected getter set_cell_value_callback : Proc(LibC::Int, LibC::Int, Value?, Nil)?
 
-        # Ameba counts branches inside the C callback closures as branches of
-        # this initializer even though each closure is an independent handler.
-        # ameba:disable Metrics/CyclomaticComplexity
+        private NUM_COLUMNS_CALLBACK = ->(mh : LibUI::TableModelHandler*, _model : LibUI::TableModel*) : LibC::Int {
+          begin
+            handler = ::Box(Handler).unbox(mh.value.user_data)
+            handler.sealed_column_types.size
+          rescue e
+            UIng.handle_callback_error(e, "Table::Model::Handler num_columns")
+            0_i32
+          end
+        }
+
+        private COLUMN_TYPE_CALLBACK = ->(mh : LibUI::TableModelHandler*, _model : LibUI::TableModel*, column : LibC::Int) : Value::Type {
+          begin
+            handler = ::Box(Handler).unbox(mh.value.user_data)
+            handler.column_type_at(column)
+          rescue e
+            UIng.handle_callback_error(e, "Table::Model::Handler column_type")
+            Value::Type::String
+          end
+        }
+
+        private NUM_ROWS_CALLBACK = ->(mh : LibUI::TableModelHandler*, _model : LibUI::TableModel*) : LibC::Int {
+          begin
+            handler = ::Box(Handler).unbox(mh.value.user_data)
+            handler.num_rows_callback.try(&.call) || 0_i32
+          rescue e
+            UIng.handle_callback_error(e, "Table::Model::Handler num_rows")
+            0_i32
+          end
+        }
+
+        private CELL_VALUE_CALLBACK = ->(mh : LibUI::TableModelHandler*, _model : LibUI::TableModel*, row : LibC::Int, column : LibC::Int) : LibUI::TableValue* {
+          handler = ::Box(Handler).unbox(mh.value.user_data)
+          expected_type = handler.column_type_at(column)
+          value_ptr = begin
+            handler.read_cell_value(row, column, expected_type)
+          rescue e
+            UIng.handle_callback_error(e, "Table::Model::Handler cell_value")
+            nil
+          end
+          value_ptr || fallback_cell_value(expected_type)
+        }
+
+        private SET_CELL_VALUE_CALLBACK = ->(mh : LibUI::TableModelHandler*, _model : LibUI::TableModel*, row : LibC::Int, column : LibC::Int, value : LibUI::TableValue*) {
+          begin
+            handler = ::Box(Handler).unbox(mh.value.user_data)
+            if callback = handler.set_cell_value_callback
+              table_value = value.null? ? nil : Value.borrowed(value)
+              begin
+                callback.call(row, column, table_value)
+              ensure
+                table_value.try &.invalidate_borrow
+              end
+            end
+          rescue e
+            UIng.handle_callback_error(e, "Table::Model::Handler set_cell_value")
+          end
+        }
+
         def initialize
           @native = LibUI::TableModelHandler.new(
-            num_columns: ->(mh : LibUI::TableModelHandler*, _m : LibUI::TableModel*) {
-              begin
-                handler = ::Box(Handler).unbox(mh.value.user_data)
-                handler.sealed_column_types.size
-              rescue e
-                UIng.handle_callback_error(e, "Table::Model::Handler num_columns")
-                0_i32
-              end
-            },
-            column_type: ->(mh : LibUI::TableModelHandler*, _m : LibUI::TableModel*, column : LibC::Int) {
-              begin
-                handler = ::Box(Handler).unbox(mh.value.user_data)
-                column_types = handler.sealed_column_types
-                if column >= 0 && column < column_types.size
-                  column_types[column]
-                else
-                  Value::Type::String
-                end
-              rescue e
-                UIng.handle_callback_error(e, "Table::Model::Handler column_type")
-                Value::Type::String
-              end
-            },
-            num_rows: ->(mh : LibUI::TableModelHandler*, _m : LibUI::TableModel*) {
-              begin
-                handler = ::Box(Handler).unbox(mh.value.user_data)
-                if callback = handler.num_rows_callback
-                  result = callback.call
-                  result.as(LibC::Int)
-                else
-                  0_i32
-                end
-              rescue e
-                UIng.handle_callback_error(e, "Table::Model::Handler num_rows")
-                0_i32
-              end
-            },
-            # This callback must select a type-correct fallback without allowing
-            # exceptions to cross the C boundary.
-            # ameba:disable Metrics/CyclomaticComplexity
-            cell_value: ->(mh : LibUI::TableModelHandler*, _model : LibUI::TableModel*, row : LibC::Int, column : LibC::Int) {
-              handler = ::Box(Handler).unbox(mh.value.user_data)
-              column_types = handler.sealed_column_types
-              expected_type = if column >= 0 && column < column_types.size
-                                column_types[column]
-                              else
-                                Value::Type::String
-                              end
-
-              value_ptr = begin
-                if callback = handler.cell_value_callback
-                  if result = callback.call(row, column)
-                    actual_type = result.type
-                    if actual_type != expected_type
-                      result.free
-                      raise "Table cell value type mismatch for column #{column}: expected #{expected_type}, got #{actual_type}"
-                    end
-                    result.transfer_to_libui
-                  elsif expected_type.color?
-                    Pointer(LibUI::TableValue).null
-                  else
-                    raise "Table cell value for column #{column} cannot be nil for type #{expected_type}"
-                  end
-                end
-              rescue e
-                UIng.handle_callback_error(e, "Table::Model::Handler cell_value")
-                nil
-              end
-
-              if value_ptr
-                value_ptr
-              else
-                case expected_type
-                when .string? then LibUI.new_table_value_string("")
-                when .image?  then LibUI.new_table_value_image(Pointer(LibUI::Image).null)
-                when .int?    then LibUI.new_table_value_int(0)
-                when .color?  then Pointer(LibUI::TableValue).null
-                else               Pointer(LibUI::TableValue).null
-                end
-              end
-            },
-            set_cell_value: ->(mh : LibUI::TableModelHandler*, _m : LibUI::TableModel*, row : LibC::Int, column : LibC::Int, value : Pointer(UIng::LibUI::TableValue)) {
-              begin
-                handler = ::Box(Handler).unbox(mh.value.user_data)
-                if callback = handler.set_cell_value_callback
-                  table_value = value.null? ? nil : Value.borrowed(value)
-                  begin
-                    callback.call(row, column, table_value)
-                  ensure
-                    table_value.try &.invalidate_borrow
-                  end
-                end
-              rescue e
-                UIng.handle_callback_error(e, "Table::Model::Handler set_cell_value")
-              end
-            },
+            num_columns: NUM_COLUMNS_CALLBACK,
+            column_type: COLUMN_TYPE_CALLBACK,
+            num_rows: NUM_ROWS_CALLBACK,
+            cell_value: CELL_VALUE_CALLBACK,
+            set_cell_value: SET_CELL_VALUE_CALLBACK,
             user_data: ::Box.box(self)
           )
         end
-
-        # ameba:enable Metrics/CyclomaticComplexity
 
         # Convenience methods for setting individual callbacks
 
@@ -167,6 +129,38 @@ module UIng
 
         protected def sealed_column_types : Array(Value::Type)
           seal_schema
+        end
+
+        protected def column_type_at(column : LibC::Int) : Value::Type
+          column_types = sealed_column_types
+          return Value::Type::String if column < 0
+          column_types.fetch(column, Value::Type::String)
+        end
+
+        protected def read_cell_value(row : LibC::Int, column : LibC::Int, expected_type : Value::Type) : Pointer(LibUI::TableValue)?
+          return unless callback = cell_value_callback
+
+          if result = callback.call(row, column)
+            actual_type = result.type
+            if actual_type != expected_type
+              result.free
+              raise "Table cell value type mismatch for column #{column}: expected #{expected_type}, got #{actual_type}"
+            end
+            result.transfer_to_libui
+          elsif expected_type.color?
+            Pointer(LibUI::TableValue).null
+          else
+            raise "Table cell value for column #{column} cannot be nil for type #{expected_type}"
+          end
+        end
+
+        private def self.fallback_cell_value(type : Value::Type) : LibUI::TableValue*
+          case type
+          when .string? then LibUI.new_table_value_string("")
+          when .image?  then LibUI.new_table_value_image(Pointer(LibUI::Image).null)
+          when .int?    then LibUI.new_table_value_int(0)
+          else               Pointer(LibUI::TableValue).null
+          end
         end
 
         private def seal_schema : Array(Value::Type)
