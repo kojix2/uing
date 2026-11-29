@@ -44,7 +44,7 @@ class MPVPlayer
   # WINDOW EMBEDDING
   # ============================================================================
 
-  def set_window_handle_from_area(area : UIng::Area)
+  def embed_in(area : UIng::Area)
     raw_handle = area.handle.address
     setup_platform_embedding(raw_handle)
   end
@@ -126,7 +126,7 @@ class MPVPlayer
     end
   end
 
-  def set_volume(volume : Int32)
+  def volume=(volume : Int32)
     ensure_initialized
 
     clamped_volume = volume.clamp(0, 100)

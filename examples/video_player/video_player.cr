@@ -87,7 +87,7 @@ class VideoPlayerApp
     return if @syncing_controls
 
     with_player_action("changing volume", refresh: true) do |player|
-      player.set_volume(value)
+      player.volume = value
     end
   end
 
@@ -347,11 +347,11 @@ class VideoPlayerApp
   end
 
   private def configure_player(player : MPVPlayer)
-    player.set_window_handle_from_area(video_area)
+    player.embed_in(video_area)
     player.initialize_player
     UIng.timer(350.milliseconds) { process_mpv_events }
     player.observe_property("media-title", LibMPV::MPVFormat::None)
-    player.set_volume(INITIAL_VOLUME)
+    player.volume = INITIAL_VOLUME
   end
 
   private def build_source_bar(container : UIng::Box)

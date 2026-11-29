@@ -107,7 +107,7 @@ module Reversi
         end
 
         if path.size > 0 && in_bounds?(rr, cc) && newb[rr][cc] == side
-          path.each { |(pr, pc)| newb[pr][pc] = side }
+          path.each { |(row, col)| newb[row][col] = side }
         end
       end
 
@@ -205,8 +205,8 @@ module Reversi
     best = Int32::MIN
     a = alpha
 
-    moves.each do |(r, c)|
-      child = pos.play(r, c)
+    moves.each do |(row, col)|
+      child = pos.play(row, col)
       score = -negamax(child, depth - 1, -beta, -a)
 
       # update best-so-far
@@ -233,12 +233,12 @@ module Reversi
     best_score = Int32::MIN
     best_move = moves.first
 
-    moves.each do |(r, c)|
-      child = pos.play(r, c)
+    moves.each do |(row, col)|
+      child = pos.play(row, col)
       score = -negamax(child, depth - 1, -beta, -alpha)
       if score > best_score
         best_score = score
-        best_move = {r, c}
+        best_move = {row, col}
       end
       alpha = best_score if best_score > alpha
       break if alpha >= beta
@@ -314,7 +314,7 @@ class ReversiGame
     end
   end
 
-  def get_winner : String
+  def winner : String
     return "Game in progress" unless @game_over
 
     black_count = @pos.count(Reversi::Cell::Black)
@@ -606,7 +606,7 @@ class ReversiUI
     if @game.game_over?
       # Game finished: allow choosing color for the next game
       unlock_color_selection if @color_locked
-      @status_label.text = @game.get_winner
+      @status_label.text = @game.winner
       @pass_button.disable
     elsif @game.ai_thinking?
       @status_label.text = "AI thinking..."
