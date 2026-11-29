@@ -146,9 +146,10 @@ describe UIng::Area::Draw::Context do
       typeof(context.draw_path(fill_brush: brush) { add_rectangle(0, 0, 10, 10) }).should eq(Nil)
 
       # Keep an explicit block argument to cover the existing non-DSL form.
-      # ameba:disable Style/VerboseBlock
-      typeof(context.fill_path(brush) { |path| path.add_rectangle(0, 0, 10, 10) }).should eq(Nil)
-      # ameba:enable Style/VerboseBlock
+      typeof(context.fill_path(brush) do |path|
+        path.add_rectangle(0, 0, 10, 10)
+        path.add_rectangle(10, 10, 20, 20)
+      end).should eq(Nil)
       builder = ->(path : UIng::Area::Draw::Path) { path.add_rectangle(0, 0, 10, 10); nil }
       typeof(context.stroke_path(brush, &builder)).should eq(Nil)
     end
