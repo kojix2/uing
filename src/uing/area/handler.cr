@@ -20,99 +20,83 @@ module UIng
       protected getter key_event_callback : Proc(Area, Area::KeyEvent, Bool)?
       protected getter scroll_event_callback : Proc(Area, Area::ScrollEvent, Bool)?
 
+      private DRAW_CALLBACK = ->(ah : LibUI::AreaHandler*, area : LibUI::Area*, params : LibUI::AreaDrawParams*) {
+        begin
+          handler = ::Box(Handler).unbox(ah.value.user_data)
+          if callback = handler.draw_callback
+            area_wrapper = wrap_area(area)
+            params_wrapper = Area::Draw::Params.borrowed(params)
+            begin
+              callback.call(area_wrapper, params_wrapper)
+            ensure
+              params_wrapper.invalidate_borrow
+            end
+          end
+        rescue e
+          UIng.handle_callback_error(e, "Area draw")
+        end
+      }
+
+      private MOUSE_EVENT_CALLBACK = ->(ah : LibUI::AreaHandler*, area : LibUI::Area*, event : LibUI::AreaMouseEvent*) {
+        begin
+          handler = ::Box(Handler).unbox(ah.value.user_data)
+          handler.mouse_event_callback.try &.call(wrap_area(area), Area::MouseEvent.new(event))
+        rescue e
+          UIng.handle_callback_error(e, "Area mouse_event")
+        end
+      }
+
+      private MOUSE_CROSSED_CALLBACK = ->(ah : LibUI::AreaHandler*, area : LibUI::Area*, left : LibC::Int) {
+        begin
+          handler = ::Box(Handler).unbox(ah.value.user_data)
+          handler.mouse_crossed_callback.try &.call(wrap_area(area), left != 0)
+        rescue e
+          UIng.handle_callback_error(e, "Area mouse_crossed")
+        end
+      }
+
+      private DRAG_BROKEN_CALLBACK = ->(ah : LibUI::AreaHandler*, area : LibUI::Area*) {
+        begin
+          handler = ::Box(Handler).unbox(ah.value.user_data)
+          handler.drag_broken_callback.try &.call(wrap_area(area))
+        rescue e
+          UIng.handle_callback_error(e, "Area drag_broken")
+        end
+      }
+
+      private KEY_EVENT_CALLBACK = ->(ah : LibUI::AreaHandler*, area : LibUI::Area*, event : LibUI::AreaKeyEvent*) : LibC::Int {
+        begin
+          handler = ::Box(Handler).unbox(ah.value.user_data)
+          callback = handler.key_event_callback || return 0_i32
+          callback.call(wrap_area(area), Area::KeyEvent.new(event)) ? 1_i32 : 0_i32
+        rescue e
+          UIng.handle_callback_error(e, "Area key_event")
+          0_i32
+        end
+      }
+
       SCROLL_CALLBACK = ->(ah : LibUI::AreaHandler*, area : LibUI::Area*, event : LibUI::AreaScrollEvent*) : LibC::Int {
         begin
           handler = ::Box(Handler).unbox(ah.value.user_data)
           callback = handler.scroll_event_callback || return 0_i32
-          area_wrapper = ControlRegistry.lookup(area).as?(Area) || Area.new(area, borrowed: true)
-          callback.call(area_wrapper, Area::ScrollEvent.new(event)) ? 1_i32 : 0_i32
+          callback.call(wrap_area(area), Area::ScrollEvent.new(event)) ? 1_i32 : 0_i32
         rescue e
           UIng.handle_callback_error(e, "Area scroll_event")
           0_i32
         end
       }
 
-      # ameba:disable Metrics/CyclomaticComplexity
       def initialize
         @native = LibUI::AreaHandler.new(
-          draw: ->(ah : LibUI::AreaHandler*, area : LibUI::Area*, params : LibUI::AreaDrawParams*) {
-            begin
-              handler = ::Box(Handler).unbox(ah.value.user_data)
-              if callback = handler.draw_callback
-                # Create wrapper instances for type-safe access
-                area_wrapper = ControlRegistry.lookup(area).as?(Area) || Area.new(area, borrowed: true)
-                params_wrapper = Area::Draw::Params.borrowed(params)
-                begin
-                  callback.call(area_wrapper, params_wrapper)
-                ensure
-                  params_wrapper.invalidate_borrow
-                end
-              end
-            rescue e
-              UIng.handle_callback_error(e, "Area draw")
-            end
-          },
-          mouse_event: ->(ah : LibUI::AreaHandler*, area : LibUI::Area*, event : LibUI::AreaMouseEvent*) {
-            begin
-              handler = ::Box(Handler).unbox(ah.value.user_data)
-              if callback = handler.mouse_event_callback
-                # Create wrapper instances for type-safe access
-                area_wrapper = ControlRegistry.lookup(area).as?(Area) || Area.new(area, borrowed: true)
-                event_wrapper = Area::MouseEvent.new(event)
-                callback.call(area_wrapper, event_wrapper)
-              end
-            rescue e
-              UIng.handle_callback_error(e, "Area mouse_event")
-            end
-          },
-          mouse_crossed: ->(ah : LibUI::AreaHandler*, area : LibUI::Area*, left : LibC::Int) {
-            begin
-              handler = ::Box(Handler).unbox(ah.value.user_data)
-              if callback = handler.mouse_crossed_callback
-                # Create wrapper instances for type-safe access
-                area_wrapper = ControlRegistry.lookup(area).as?(Area) || Area.new(area, borrowed: true)
-                left_bool = left != 0
-                callback.call(area_wrapper, left_bool)
-              end
-            rescue e
-              UIng.handle_callback_error(e, "Area mouse_crossed")
-            end
-          },
-          drag_broken: ->(ah : LibUI::AreaHandler*, area : LibUI::Area*) {
-            begin
-              handler = ::Box(Handler).unbox(ah.value.user_data)
-              if callback = handler.drag_broken_callback
-                # Create wrapper instances for type-safe access
-                area_wrapper = ControlRegistry.lookup(area).as?(Area) || Area.new(area, borrowed: true)
-                callback.call(area_wrapper)
-              end
-            rescue e
-              UIng.handle_callback_error(e, "Area drag_broken")
-            end
-          },
-          key_event: ->(ah : LibUI::AreaHandler*, area : LibUI::Area*, event : LibUI::AreaKeyEvent*) : LibC::Int {
-            begin
-              handler = ::Box(Handler).unbox(ah.value.user_data)
-              if callback = handler.key_event_callback
-                # Create wrapper instances for type-safe access
-                area_wrapper = ControlRegistry.lookup(area).as?(Area) || Area.new(area, borrowed: true)
-                event_wrapper = Area::KeyEvent.new(event)
-                result = callback.call(area_wrapper, event_wrapper)
-                result ? 1_i32 : 0_i32
-              else
-                0_i32
-              end
-            rescue e
-              UIng.handle_callback_error(e, "Area key_event")
-              0_i32
-            end
-          },
+          draw: DRAW_CALLBACK,
+          mouse_event: MOUSE_EVENT_CALLBACK,
+          mouse_crossed: MOUSE_CROSSED_CALLBACK,
+          drag_broken: DRAG_BROKEN_CALLBACK,
+          key_event: KEY_EVENT_CALLBACK,
           scroll_event: nil,
           user_data: ::Box.box(self)
         )
       end
-
-      # ameba:enable Metrics/CyclomaticComplexity
 
       # Convenience methods for setting individual callbacks
 
@@ -194,6 +178,10 @@ module UIng
 
       def to_unsafe
         pointerof(@native)
+      end
+
+      private def self.wrap_area(area : LibUI::Area*) : Area
+        ControlRegistry.lookup(area).as?(Area) || Area.new(area, borrowed: true)
       end
     end
   end
