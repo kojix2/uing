@@ -1,4 +1,4 @@
-require "../../src/uing"
+require "../../../src/uing"
 
 # Keep these replacements in a dedicated process: redefining UIng.init/uninit
 # in the main spec binary would disable real native initialization for every

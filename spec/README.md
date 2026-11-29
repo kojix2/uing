@@ -8,7 +8,7 @@ Tests are grouped by execution requirements, then by the type they exercise:
 | `native/` | Tests requiring native GUI initialization or the event loop |
 | `support/` | Explicitly required shared fakes, accessors, and lifecycle helpers |
 | `fixtures/` | Static test input data, such as images |
-| `programs/` | Standalone test programs run in a separate process |
+| `support/programs/` | Standalone test programs run in a separate process |
 
 ## Running tests
 
@@ -49,7 +49,8 @@ and native tests on Linux x64, macOS ARM64, and Windows MSVC.
   their rejection cases in the same behavior group; short, focused specs can
   remain flat.
 - Each spec must run independently and must not require another spec.
-- Keep test input data in `fixtures/` and subprocess scenarios in `programs/`.
+- Keep test input data in `fixtures/` and subprocess scenarios in
+  `support/programs/`.
   Execute these programs with `Process.run`; do not require them into the main
   spec process, where their replacements of runtime methods would affect other
   tests.

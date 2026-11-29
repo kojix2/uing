@@ -8,7 +8,7 @@ describe UIng do
   it "uninitializes UIng when its init block raises" do
     output = IO::Memory.new
     error = IO::Memory.new
-    program = File.expand_path("../programs/init_block_cleanup.cr", __DIR__)
+    program = File.expand_path("../support/programs/init_block_cleanup.cr", __DIR__)
     status = Process.run(ENV["CRYSTAL"]? || "crystal", ["run", program], output: output, error: error)
 
     status.success?.should be_true, "#{output}\n#{error}"
