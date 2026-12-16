@@ -12,7 +12,6 @@ module UIng
     block_constructor
 
     @ref_ptr : Pointer(LibUI::Box)
-    @children_refs : Array(Control) = [] of Control
 
     def initialize(orientation : Orientation | Symbol, padded : Bool = false)
       value = orientation.is_a?(Symbol) ? Orientation.parse(orientation.to_s) : orientation
@@ -28,12 +27,15 @@ module UIng
       register_control
     end
 
-    protected def after_destroy : Nil
-      @children_refs.clear
+    # Returns the child at a zero-based index, or nil if unavailable.
+    # Hidden children keep their positions.
+    def child_at(index : Int32) : Control?
+      return if released?
+      ControlRegistry.lookup(LibUI.box_child_at(ref_ptr, index))
     end
 
     def delete(child : Control)
-      if index = @children_refs.index(child)
+      if index = (0...num_children).find { |i| child_at(i).same?(child) }
         delete(index)
       else
         raise "Box does not contain child"
@@ -43,8 +45,6 @@ module UIng
     def append(control, stretchy : Bool = false) : Nil
       control.check_can_move(self)
       LibUI.box_append(ref_ptr, UIng.to_control(control), stretchy)
-      @children_refs << control
-      control.take_ownership(self)
     end
 
     # For DSL style
@@ -58,14 +58,11 @@ module UIng
     end
 
     def delete(index : Int32) : Nil
-      if index < 0 || index >= @children_refs.size
+      if index < 0 || index >= num_children
         raise IndexError.new("Index out of bounds")
       end
 
-      child = @children_refs[index]
       delete_native_child(index)
-      @children_refs.delete_at(index)
-      child.release_ownership
     end
 
     protected def delete_native_child(index : Int32) : Nil

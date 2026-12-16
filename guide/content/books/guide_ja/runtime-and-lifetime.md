@@ -75,6 +75,12 @@ window.destroy # boxとbuttonも破棄されます
 UIngは子のCrystalラッパーも解放済みとして扱います。親を破棄した後に子を使用する
 ことはできません。
 
+親は`control.parent`、WindowとGroupの子は`window.child`と`group.child`で
+取得できます。Box、Form、Tabでは、`child_at(index)`に0から始まる位置を渡すと、
+追加したときと同じラッパーが返ります。非表示の子や選択されていないページも
+数えます。子がいない場合、範囲外の位置を指定した場合、コンテナが破棄待ちの
+場合は、子を取得するメソッドが`nil`を返します。
+
 子を別の場所で再利用する場合は、先に親から切り離します。
 
 <pre><code class="crystal">

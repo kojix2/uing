@@ -21,9 +21,7 @@ module SpecSupport
       register_control(install_destroy_callback: false) if register
     end
 
-    def adopt(parent : UIng::Control) : Nil
-      take_ownership(parent)
-    end
+    property parent : UIng::Control?
 
     def state_name : String
       lifecycle_state.to_s
@@ -33,6 +31,7 @@ module SpecSupport
     end
 
     protected def after_destroy : Nil
+      @parent = nil
       @cleaned_up = true
     end
 
@@ -50,7 +49,7 @@ module SpecSupport
 
     def adopt_child(child : SpecSupport::LifetimeControl) : Nil
       @child = child
-      child.adopt(self)
+      child.parent = self
     end
 
     def contains?(child : UIng::Control) : Bool
@@ -62,7 +61,7 @@ module SpecSupport
         raise "SpecSupport::LifetimeContainer does not contain child"
       end
       @child = nil
-      child.release_ownership
+      child.parent = nil if child.is_a?(LifetimeControl)
     end
 
     protected def after_destroy : Nil

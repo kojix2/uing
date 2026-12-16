@@ -4,25 +4,17 @@ module UIng
   class Grid < Control
     block_constructor
 
-    @children_refs : Array(Control) = [] of Control
-
     def initialize(padded : Bool = false)
       @ref_ptr = LibUI.new_grid
       self.padded = true if padded
       register_control
     end
 
-    protected def after_destroy : Nil
-      @children_refs.clear
-    end
-
     def delete(child : Control)
-      unless @children_refs.includes?(child)
+      unless child.parent.same?(self)
         raise "Grid does not contain child"
       end
       delete_native_child(child)
-      @children_refs.delete(child)
-      child.release_ownership
     end
 
     protected def delete_native_child(child : Control) : Nil
@@ -36,8 +28,6 @@ module UIng
       check_spans(xspan, yspan)
       control.check_can_move(self)
       LibUI.grid_append(ref_ptr, UIng.to_control(control), left, top, xspan, yspan, hexpand, halign, vexpand, valign)
-      @children_refs << control
-      control.take_ownership(self)
     end
 
     # Adds the Control returned by the block, using the same layout options.
@@ -54,14 +44,12 @@ module UIng
                   xspan : Int32 = 1, yspan : Int32 = 1,
                   hexpand : Bool = false, halign : UIng::Align = UIng::Align::Fill,
                   vexpand : Bool = false, valign : UIng::Align = UIng::Align::Fill) : Nil
-      unless @children_refs.includes?(existing)
+      unless existing.parent.same?(self)
         raise ArgumentError.new("existing control does not belong to this Grid")
       end
       check_spans(xspan, yspan)
       control.check_can_move(self)
       LibUI.grid_insert_at(ref_ptr, UIng.to_control(control), UIng.to_control(existing), at, xspan, yspan, hexpand, halign, vexpand, valign)
-      @children_refs << control
-      control.take_ownership(self)
     end
 
     # Inserts the Control returned by the block relative to an existing child.

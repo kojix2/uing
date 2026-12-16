@@ -132,6 +132,7 @@ module UIng
     fun window_focused = uiWindowFocused(w : Pointer(Window)) : LibC::Int
     fun window_borderless = uiWindowBorderless(w : Pointer(Window)) : LibC::Int
     fun window_set_borderless = uiWindowSetBorderless(w : Pointer(Window), borderless : LibC::Int)
+    fun window_child = uiWindowChild(w : Pointer(Window)) : Pointer(Control)
     fun window_set_child = uiWindowSetChild(w : Pointer(Window), child : Pointer(Control))
     fun window_margined = uiWindowMargined(w : Pointer(Window)) : LibC::Int
     fun window_set_margined = uiWindowSetMargined(w : Pointer(Window), margined : LibC::Int)
@@ -166,6 +167,7 @@ module UIng
     fun button_on_clicked = uiButtonOnClicked(b : Pointer(Button), f : (Pointer(Button), Pointer(Void) -> Void), data : Pointer(Void))
     fun new_button = uiNewButton(text : Pointer(LibC::Char)) : Pointer(Button)
     alias Box = Void
+    fun box_child_at = uiBoxChildAt(b : Pointer(Box), index : LibC::Int) : Pointer(Control)
     fun box_append = uiBoxAppend(b : Pointer(Box), child : Pointer(Control), stretchy : LibC::Int)
     fun box_num_children = uiBoxNumChildren(b : Pointer(Box)) : LibC::Int
     fun box_delete = uiBoxDelete(b : Pointer(Box), index : LibC::Int)
@@ -197,6 +199,7 @@ module UIng
     fun label_reset_font_size = uiLabelResetFontSize(l : Pointer(Label))
     fun new_label = uiNewLabel(text : Pointer(LibC::Char)) : Pointer(Label)
     alias Tab = Void
+    fun tab_child_at = uiTabChildAt(t : Pointer(Tab), index : LibC::Int) : Pointer(Control)
     fun tab_append = uiTabAppend(t : Pointer(Tab), name : Pointer(LibC::Char), c : Pointer(Control))
     fun tab_insert_at = uiTabInsertAt(t : Pointer(Tab), name : Pointer(LibC::Char), index : LibC::Int, c : Pointer(Control))
     fun tab_delete = uiTabDelete(t : Pointer(Tab), index : LibC::Int)
@@ -210,6 +213,7 @@ module UIng
     alias Group = Void
     fun group_title = uiGroupTitle(g : Pointer(Group)) : Pointer(LibC::Char)
     fun group_set_title = uiGroupSetTitle(g : Pointer(Group), title : Pointer(LibC::Char))
+    fun group_child = uiGroupChild(g : Pointer(Group)) : Pointer(Control)
     fun group_set_child = uiGroupSetChild(g : Pointer(Group), c : Pointer(Control))
     fun group_margined = uiGroupMargined(g : Pointer(Group)) : LibC::Int
     fun group_set_margined = uiGroupSetMargined(g : Pointer(Group), margined : LibC::Int)
@@ -408,6 +412,7 @@ module UIng
     fun color_button_on_changed = uiColorButtonOnChanged(b : Pointer(ColorButton), f : (Pointer(ColorButton), Pointer(Void) -> Void), data : Pointer(Void))
     fun new_color_button = uiNewColorButton : Pointer(ColorButton)
     alias Form = Void
+    fun form_child_at = uiFormChildAt(f : Pointer(Form), index : LibC::Int) : Pointer(Control)
     fun form_append = uiFormAppend(f : Pointer(Form), label : Pointer(LibC::Char), c : Pointer(Control), stretchy : LibC::Int)
     fun form_num_children = uiFormNumChildren(f : Pointer(Form)) : LibC::Int
     fun form_delete = uiFormDelete(f : Pointer(Form), index : LibC::Int)

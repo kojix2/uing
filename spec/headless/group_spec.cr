@@ -25,7 +25,7 @@ describe UIng::Group do
     group.native_child_cleared?.should be_true
   end
 
-  it "preserves Group ownership when child replacement is attempted while destruction is pending" do
+  it "hides the child and rejects replacement while destruction is pending" do
     group = SpecSupport::DetachableGroup.new
     old_child = SpecSupport::DetachableControl.new
     new_child = SpecSupport::DetachableControl.new
@@ -36,7 +36,7 @@ describe UIng::Group do
       group.child = new_child
     end
 
-    group.child.should be(old_child)
+    group.child.should be_nil
     old_child.parent.should be(group)
     new_child.parent.should be_nil
   end

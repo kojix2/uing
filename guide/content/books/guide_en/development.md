@@ -40,8 +40,9 @@ visual styles.
 
 ## Memory safety
 
-- The control registry retains wrappers until native destruction; parent
-  references mirror the control tree.
+- The control registry retains wrappers until native destruction. Read parent
+  and child relationships from libui-ng and use the registry to look up the
+  original wrappers. Selection callbacks can run during a tab update.
 - Area and Table::Model retain their Handlers, which retain closures and captured
   Crystal objects. Captured native resources must remain valid.
 - Callbacks recover boxed closures through `data`. Area and Table model callbacks

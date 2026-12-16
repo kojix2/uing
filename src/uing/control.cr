@@ -31,13 +31,13 @@ module UIng
 
     @state : State = State::Alive
 
-    # Parent reference (for GC protection and tree uniqueness)
-    # Use `__parent__` and `__set_parent__` if you need to access native functions for some reason
-    protected getter parent : Control?
-
-    # Public getter for parent (for testing and debugging)
+    # Read the live tree even when libui-ng calls back during a container change.
     def parent : Control?
-      @parent
+      return if released? || is_a?(Window)
+      ptr = LibUI.control_parent(UIng.to_control(self))
+      return if ptr.null?
+      # An unknown native parent must never be mistaken for a detached control.
+      ControlRegistry.lookup(ptr) || raise "Parent control is not registered with UIng"
     end
 
     # Helper method to check if this control can be moved to a new parent.
@@ -48,7 +48,7 @@ module UIng
 
       raise "A top-level control cannot have a parent" if is_a?(Window)
 
-      if @parent
+      if parent
         raise "You cannot give a uiControl a parent while it already has one"
       end
 
@@ -59,25 +59,13 @@ module UIng
       end
     end
 
-    # Helper method to take ownership of this control by a new parent
-    # Should only be called after check_can_move
-    protected def take_ownership(new_parent : Control) : Nil
-      check_available
-      @parent = new_parent
-    end
-
-    # Helper method to release ownership of this control (remove parent reference)
-    protected def release_ownership : Nil
-      @parent = nil
-    end
-
     protected def check_available : Nil
       raise "#{self.class} has already been destroyed" unless @state.alive?
     end
 
     protected def check_can_destroy : Nil
       check_available
-      if @parent
+      if parent
         raise "You cannot destroy a child control directly; remove it from its parent first"
       end
     end
@@ -97,7 +85,6 @@ module UIng
     protected def mark_destroyed_from_native : Nil
       return if @state.destroyed?
       @state = State::Destroyed
-      @parent = nil
       after_destroy
     end
 
@@ -134,7 +121,7 @@ module UIng
 
     def detach : self
       check_available
-      @parent.try &.delete(self)
+      parent.try &.delete(self)
       self
     end
 
@@ -153,17 +140,6 @@ module UIng
     # Removes this control's descriptive tooltip.
     def tooltip=(tooltip : Nil) : Nil
       LibUI.control_set_tooltip(UIng.to_control(ref_ptr), Pointer(LibC::Char).null)
-    end
-
-    # native libui function
-    private def __parent__
-      LibUI.control_parent(UIng.to_control(self))
-    end
-
-    # native libui function
-    # should not be used directly
-    private def __set_parent__(parent) : Nil
-      LibUI.control_set_parent(UIng.to_control(self), UIng.to_control(parent))
     end
 
     def toplevel? : Bool
@@ -228,10 +204,6 @@ module UIng
 
     def enabled_to_user? : Bool
       LibUI.control_enabled_to_user(UIng.to_control(self)) != 0
-    end
-
-    private def verify_set_parent(parent) : Nil
-      LibUI.control_verify_set_parent(UIng.to_control(self), UIng.to_control(parent))
     end
 
     def delete(child : Control)

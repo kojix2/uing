@@ -40,7 +40,7 @@ You get windows, buttons, text boxes, menus, dialogs, drawing areas, and other s
 
 ## Supported Platforms
 
-- macOS: x86_64 (64-bit), ARM64 (Apple Silicon)
+- macOS: x86_64 (10.13 or newer), ARM64 (11.0 or newer)
 - Linux: x86_64 (64-bit), ARM64
 - Windows: x86_64 (64-bit, MSVC and MSYS2 UCRT64)
 

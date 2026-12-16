@@ -1,15 +1,12 @@
 require "../spec_helper"
 
 module SpecSupport
+  # Simulate the native tree without passing fake pointers to libui-ng.
   class DetachableControl < UIng::Control
-    @ref_ptr : Pointer(UIng::LibUI::Button)
+    property parent : UIng::Control?
 
     def initialize
-      @ref_ptr = Pointer(UIng::LibUI::Button).new(0x200_u64)
-    end
-
-    def adopt(parent : UIng::Control) : Nil
-      take_ownership(parent)
+      @ref_ptr = Pointer(UIng::LibUI::Button).null
     end
 
     def to_unsafe
@@ -17,33 +14,42 @@ module SpecSupport
     end
   end
 
-  class DetachableWindow < UIng::Window
+  module SingleChild
     getter? native_child_cleared = false
+    @child : DetachableControl?
+
+    def parent : UIng::Control?
+      nil
+    end
+
+    def child : UIng::Control?
+      @child unless released?
+    end
+
+    def set_native_child(control : UIng::Control?) : Nil
+      @child.try &.parent = nil
+      @child = control.as(DetachableControl?)
+      @child.try &.parent = self
+      @native_child_cleared = control.nil?
+    end
+
+    def destroy_native : Nil
+    end
+  end
+
+  class DetachableWindow < UIng::Window
+    include SingleChild
 
     def initialize
       @ref_ptr = Pointer(UIng::LibUI::Window).null
     end
-
-    protected def set_native_child(child : Pointer(UIng::LibUI::Control)) : Nil
-      @native_child_cleared = child.null?
-    end
-
-    protected def destroy_native : Nil
-    end
   end
 
   class DetachableGroup < UIng::Group
-    getter? native_child_cleared = false
+    include SingleChild
 
     def initialize
       @ref_ptr = Pointer(UIng::LibUI::Group).null
-    end
-
-    protected def set_native_child(child : Pointer(UIng::LibUI::Control)) : Nil
-      @native_child_cleared = child.null?
-    end
-
-    protected def destroy_native : Nil
     end
   end
 
@@ -54,36 +60,51 @@ module SpecSupport
       @ref_ptr = Pointer(UIng::LibUI::Grid).null
     end
 
-    def adopt(child : SpecSupport::DetachableControl) : Nil
-      @children_refs << child
-      child.adopt(self)
+    def parent : UIng::Control?
+      nil
     end
 
-    protected def delete_native_child(child : UIng::Control) : Nil
+    def adopt(child : DetachableControl) : Nil
+      child.parent = self
+    end
+
+    def delete_native_child(child : UIng::Control) : Nil
+      child.parent = nil if child.is_a?(DetachableControl)
       @native_child_deleted = true
     end
   end
 
-  class DetachableTab < UIng::Tab
+  module IndexedChildren
+    property parent : UIng::Control?
     getter native_delete_calls = 0
     getter native_deleted_index : Int32?
+    getter child_refs = [] of DetachableControl
+
+    def adopt(child : DetachableControl) : Nil
+      child_refs << child
+      child.parent = self
+    end
+
+    def child_at(index : Int32) : UIng::Control?
+      child_refs[index]? if index >= 0
+    end
+
+    def delete_native_child(index : Int32) : Nil
+      child_refs.delete_at(index).parent = nil
+      @native_delete_calls += 1
+      @native_deleted_index = index
+    end
+  end
+
+  class DetachableTab < UIng::Tab
+    include IndexedChildren
 
     def initialize
       @ref_ptr = Pointer(UIng::LibUI::Tab).null
     end
 
-    def adopt(child : SpecSupport::DetachableControl) : Nil
-      @children_refs << child
-      child.adopt(self)
-    end
-
-    def child_refs : Array(UIng::Control)
-      @children_refs.dup
-    end
-
-    protected def delete_native_child(index : Int32) : Nil
-      @native_delete_calls += 1
-      @native_deleted_index = index
+    def num_pages : Int32
+      child_refs.size
     end
   end
 end

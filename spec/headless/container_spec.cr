@@ -2,52 +2,26 @@ require "../spec_helper"
 require "../support/containers"
 
 private class DetachableBox < UIng::Box
-  getter native_delete_calls = 0
-  getter native_deleted_index : Int32?
+  include SpecSupport::IndexedChildren
 
   def initialize
     @ref_ptr = Pointer(UIng::LibUI::Box).null
   end
 
-  def adopt_by(parent : UIng::Control) : Nil
-    take_ownership(parent)
-  end
-
-  def adopt(child : SpecSupport::DetachableControl) : Nil
-    @children_refs << child
-    child.adopt(self)
-  end
-
-  def child_refs : Array(UIng::Control)
-    @children_refs.dup
-  end
-
-  protected def delete_native_child(index : Int32) : Nil
-    @native_delete_calls += 1
-    @native_deleted_index = index
+  def num_children : Int32
+    child_refs.size
   end
 end
 
 private class DetachableForm < UIng::Form
-  getter native_delete_calls = 0
-  getter native_deleted_index : Int32?
+  include SpecSupport::IndexedChildren
 
   def initialize
     @ref_ptr = Pointer(UIng::LibUI::Form).null
   end
 
-  def adopt(child : SpecSupport::DetachableControl) : Nil
-    @children_refs << child
-    child.adopt(self)
-  end
-
-  def child_refs : Array(UIng::Control)
-    @children_refs.dup
-  end
-
-  protected def delete_native_child(index : Int32) : Nil
-    @native_delete_calls += 1
-    @native_deleted_index = index
+  def num_children : Int32
+    child_refs.size
   end
 end
 
@@ -130,7 +104,7 @@ describe "container ownership" do
     it "rejects control tree cycles before changing ownership" do
       outer = DetachableBox.new
       inner = DetachableBox.new
-      inner.adopt_by(outer)
+      inner.parent = outer
 
       expect_raises(Exception, /itself or one of its descendants/) do
         inner.append(outer)

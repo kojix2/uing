@@ -176,6 +176,7 @@ require "../spec_helper"
         controls = [] of UIng::Control
         callback_errors = [] of Exception
         destroy_was_requested = false
+        children_hidden = false
 
         UIng.on_error { |error, _context| callback_errors << error }
         begin
@@ -198,6 +199,8 @@ require "../spec_helper"
           UIng.main_steps
           UIng.queue_main do
             windows.each(&.destroy)
+            children_hidden = windows.all? { |window| window.child.nil? } &&
+                              controls.select(UIng::Box).all? { |box| box.child_at(0).nil? }
             destroy_was_requested = true
           end
 
@@ -212,6 +215,7 @@ require "../spec_helper"
         end
 
         callback_errors.should be_empty
+        children_hidden.should be_true
         controls.each do |control|
           control.parent.should be_nil
           pointer_is_unavailable?(control).should be_true

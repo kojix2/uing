@@ -6,7 +6,6 @@ module UIng
 
     # Store callback box to prevent GC collection
     @on_selected_box : Pointer(Void)?
-    @children_refs : Array(Control) = [] of Control
 
     def initialize
       @ref_ptr = LibUI.new_tab
@@ -14,17 +13,13 @@ module UIng
     end
 
     protected def after_destroy : Nil
-      @children_refs.clear
       @on_selected_box = nil
     end
 
     def append(name : String, control, margined : Bool = false) : Nil
       control.check_can_move(self)
       LibUI.tab_append(ref_ptr, name, UIng.to_control(control))
-      @children_refs << control
-      control.take_ownership(self)
-      index = num_pages - 1
-      set_margined(index, margined) if margined
+      apply_margin(control, num_pages - 1) if margined && !released?
     end
 
     # For DSL style
@@ -37,9 +32,7 @@ module UIng
       check_insert_index(index)
       control.check_can_move(self)
       LibUI.tab_insert_at(ref_ptr, name, index, UIng.to_control(control))
-      @children_refs.insert(index, control)
-      control.take_ownership(self)
-      set_margined(index, margined) if margined
+      apply_margin(control, index) if margined && !released?
     end
 
     # Inserts the Control returned by the block at the specified page index.
@@ -50,18 +43,32 @@ module UIng
 
     def delete(index : Int32) : Nil
       check_page_index(index)
-      child = @children_refs[index]
       delete_native_child(index)
-      @children_refs.delete_at(index)
-      child.release_ownership
     end
 
     protected def delete_native_child(index : Int32) : Nil
       LibUI.tab_delete(ref_ptr, index)
     end
 
+    # Returns the child at a zero-based index, or nil if unavailable.
+    # Hidden children and unselected pages keep their positions.
+    def child_at(index : Int32) : Control?
+      return if released?
+      ControlRegistry.lookup(LibUI.tab_child_at(ref_ptr, index))
+    end
+
+    private def index_of(child : Control) : Int32?
+      (0...num_pages).find { |i| child_at(i).same?(child) }
+    end
+
+    # on_selected may have moved or removed the page during the native call.
+    private def apply_margin(child : Control, expected_index : Int32) : Nil
+      index = child_at(expected_index).same?(child) ? expected_index : index_of(child)
+      set_margined(index, true) if index
+    end
+
     def delete(child : Control)
-      if index = @children_refs.index(child)
+      if index = index_of(child)
         delete(index)
       else
         raise "Tab does not contain child"
@@ -128,13 +135,13 @@ module UIng
     end
 
     private def check_insert_index(index : Int32) : Nil
-      if index < 0 || index > @children_refs.size
+      if index < 0 || index > num_pages
         raise IndexError.new("Index out of bounds")
       end
     end
 
     private def check_page_index(index : Int32) : Nil
-      if index < 0 || index >= @children_refs.size
+      if index < 0 || index >= num_pages
         raise IndexError.new("Index out of bounds")
       end
     end

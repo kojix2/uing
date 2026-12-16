@@ -78,6 +78,12 @@ window.destroy # also destroys box and button
 UIng marks the Crystal wrappers for those children as released. They cannot be
 used after their parent is destroyed.
 
+Use `control.parent` to find the parent and `window.child` or `group.child`
+to find a single child. For a Box, Form, or Tab, `child_at(index)` returns the
+original wrapper at a zero-based index. Hidden controls and unselected pages
+keep their positions. Child lookups return `nil` for an empty slot, an invalid
+index, or a container pending destruction.
+
 Detach a child before reusing it elsewhere:
 
 <pre><code class="crystal">

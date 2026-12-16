@@ -6,12 +6,6 @@ module UIng
     include Drop::Target
     block_constructor
 
-    # Mutex
-    @@mutex = Mutex.new
-
-    # Store references to Window to prevent GC collection
-    @@windows : Array(Window) = [] of Window
-
     @borrowed : Bool = false # Flag to track if the window is borrowed
 
     # Store callback boxes to prevent GC collection
@@ -20,7 +14,6 @@ module UIng
     @on_closing_box : Pointer(Void)?
     @on_focus_changed_box : Pointer(Void)?
 
-    @child_ref : Control?   # Reference to the child control
     @toolbar_ref : Toolbar? # The attached toolbar is freed with this window
 
     protected def initialize(@ref_ptr : Pointer(LibUI::Window), borrowed : Bool = true)
@@ -30,9 +23,6 @@ module UIng
 
     def initialize(title, width, height, menubar = false, margined : Bool = false)
       @ref_ptr = LibUI.new_window(title, width, height, menubar ? 1 : 0)
-      @@mutex.synchronize do
-        @@windows << self
-      end
       self.margined = true if margined
       register_control
     end
@@ -50,14 +40,10 @@ module UIng
         toolbar.free
       end
       @toolbar_ref = nil
-      @@mutex.synchronize do
-        @@windows.delete(self)
-      end
       @on_position_changed_box = nil
       @on_content_size_changed_box = nil
       @on_closing_box = nil
       @on_focus_changed_box = nil
-      @child_ref = nil
     end
 
     protected def set_native_drop_handler(formats : LibC::UInt, handler : LibUI::DropHandler*, data : Void*) : LibUI::DropStatus
@@ -65,7 +51,7 @@ module UIng
     end
 
     def delete(child : Control)
-      unless @child_ref.same?(child)
+      unless self.child.same?(child)
         raise "Window does not contain child"
       end
       self.child = nil
@@ -118,28 +104,16 @@ module UIng
       LibUI.window_set_borderless(ref_ptr, borderless ? 1 : 0)
     end
 
-    def child=(control : Control) : Nil
+    def child=(control : Control?) : Nil
       check_available
-      control.check_can_move(self)
-      previous_child = @child_ref
-      # uiWindowSetChild detaches the existing child; it does not destroy it.
-      # Update the Crystal ownership graph only after the native operation
-      # succeeds, so an exception cannot leave the two trees inconsistent.
-      set_native_child(UIng.to_control(control))
-      previous_child.try &.release_ownership
-      @child_ref = control
-      control.take_ownership(self)
+      control.try &.check_can_move(self)
+      set_native_child(control)
     end
 
-    def child=(control : Nil) : Nil
-      check_available
-      set_native_child(Pointer(LibUI::Control).null)
-      @child_ref.try &.release_ownership
-      @child_ref = nil
-    end
-
+    # Returns the attached child, or nil when empty or pending destruction.
     def child : Control?
-      @child_ref
+      return if released?
+      ControlRegistry.lookup(LibUI.window_child(ref_ptr))
     end
 
     def child(&block : -> Control)
@@ -147,7 +121,8 @@ module UIng
       self.child = control
     end
 
-    protected def set_native_child(child : Pointer(LibUI::Control)) : Nil
+    protected def set_native_child(control : Control?) : Nil
+      child = control ? UIng.to_control(control) : Pointer(LibUI::Control).null
       LibUI.window_set_child(ref_ptr, child)
     end
 

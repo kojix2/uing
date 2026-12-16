@@ -8,6 +8,10 @@ private class LifetimeSafetyTable < UIng::Table
     model.register(self)
   end
 
+  def parent : UIng::Control?
+    nil
+  end
+
   def release_for_spec : Nil
     after_destroy
   end
