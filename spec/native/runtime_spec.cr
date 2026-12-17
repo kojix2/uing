@@ -5,9 +5,30 @@ require "../spec_helper"
     def self.async_callback_count_for_spec : Int32
       @@callback_mutex.synchronize { @@async_callbacks.size }
     end
+
+    def self.should_quit_callback_for_spec : Proc(Bool)?
+      @@lifecycle_mutex.synchronize do
+        @@should_quit_callback_box.try { |data| ::Box(Proc(Bool)).unbox(data) }
+      end
+    end
   end
 
   describe UIng do
+    it "keeps only the current quit callback until it is cleared or the runtime shuts down" do
+      UIng.init do
+        UIng.on_should_quit { false }
+        UIng.should_quit_callback_for_spec.not_nil!.call.should be_false
+        UIng.on_should_quit { true }
+        GC.collect
+        UIng.should_quit_callback_for_spec.not_nil!.call.should be_true
+        UIng.on_should_quit(nil)
+        UIng.should_quit_callback_for_spec.should be_nil
+
+        UIng.on_should_quit { true }
+      end
+      UIng.should_quit_callback_for_spec.should be_nil
+    end
+
     it "keeps queued callbacks and timers alive until their final dispatch" do
       calls = [] of Symbol
       UIng.init do

@@ -24,12 +24,10 @@ module UIng
   # when shutdown cancels it before the next tick.
   @@async_callbacks = {} of Pointer(Void) => Timer?
 
-  # Storage for on_should_quit callback (libui-ng supports only one callback)
+  # The lifecycle mutex protects this single registration and its GC root.
   @@should_quit_callback_box : Pointer(Void)?
 
-  # Keep a process-lifetime callback available while replacing a user callback
-  # during shutdown. This also protects applications linked against an older
-  # libui-ng that does not reset uiOnShouldQuit() during uiUninit().
+  # Explicit clearing restores libui-ng's default response to quit requests.
   DEFAULT_SHOULD_QUIT_CALLBACK = ->(_data : Pointer(Void)) : LibC::Int { 0_i32 }
 
   def self.init : Nil
@@ -59,8 +57,9 @@ module UIng
   def self.uninit : Nil
     @@lifecycle_mutex.synchronize do
       if @@initialized
-        reset_should_quit_callback
         LibUI.uninit
+        # uiUninit resets the native callback before we drop its Crystal root.
+        @@should_quit_callback_box = nil
 
         # Keep teardown atomic with respect to the next init. Otherwise another
         # fiber could initialize libui-ng between native uninit and invalidating
@@ -161,40 +160,30 @@ module UIng
 
   def self.on_should_quit(&callback : -> Bool) : Nil
     boxed_data = ::Box.box(callback)
-    # Store in dedicated variable (libui-ng supports only one callback, overwrites previous)
-    # Share the lifecycle lock with uninit so a concurrent registration cannot
-    # store a new Box in libui-ng after its teardown has cleared the old one.
     @@lifecycle_mutex.synchronize do
-      @@callback_mutex.synchronize do
-        @@should_quit_callback_box = boxed_data
-        LibUI.on_should_quit(->(data) : LibC::Int do
-          begin
-            data_as_callback = ::Box(typeof(callback)).unbox(data)
-            data_as_callback.call ? 1 : 0
-          rescue e
-            UIng.handle_callback_error(e, "UIng.on_should_quit")
-            0
-          end
-        end, boxed_data)
-      end
+      LibUI.on_should_quit(->(data) : LibC::Int do
+        begin
+          ::Box(typeof(callback)).unbox(data).call ? 1 : 0
+        rescue e
+          UIng.handle_callback_error(e, "UIng.on_should_quit")
+          0
+        end
+      end, boxed_data)
+      @@should_quit_callback_box = boxed_data
     end
   end
 
   # Restores the default behavior of rejecting application-wide quit requests.
   # Equivalent to `on_should_quit(nil)`.
   def self.clear_on_should_quit : Nil
-    @@lifecycle_mutex.synchronize { reset_should_quit_callback }
+    @@lifecycle_mutex.synchronize do
+      LibUI.on_should_quit(DEFAULT_SHOULD_QUIT_CALLBACK, Pointer(Void).null)
+      @@should_quit_callback_box = nil
+    end
   end
 
   def self.on_should_quit(callback : Nil) : Nil
     clear_on_should_quit
-  end
-
-  private def self.reset_should_quit_callback : Nil
-    @@callback_mutex.synchronize do
-      LibUI.on_should_quit(DEFAULT_SHOULD_QUIT_CALLBACK, Pointer(Void).null)
-      @@should_quit_callback_box = nil
-    end
   end
 
   @[Deprecated("Use `msg_box` on Window instead")]
