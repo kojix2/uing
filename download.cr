@@ -3,27 +3,27 @@ require "digest/sha256"
 require "file/tempfile"
 require "file_utils"
 
-COMMIT_HASH = "47eaef8c-experimental"
+COMMIT_HASH = "bee637ba-experimental"
 
 ASSET_SHA256 = {
-  "libui-ng-macos-arm64-static-debug.zip"           => "aa7ee59f3d6ae06dbdecea6769a8f760f428109c535139a8315bcacb67cec6a4",
-  "libui-ng-macos-arm64-static-release.zip"         => "131d00c19a7958174595075ee62fc93135de530d7b4ac04a9e8dee82acde77bb",
-  "libui-ng-macos-x64-static-debug.zip"             => "cf92af2d2dc57573fe209d7fc48114cf204c0ca23cabbc248d6c7be977c1de16",
-  "libui-ng-macos-x64-static-release.zip"           => "87e30ab4e413ea52a70327278b9b1a689dc70ad504cf00dabfe3464c06663315",
-  "libui-ng-ubuntu-arm64-static-debug.zip"          => "48a76c2d6c31edbe73dec9d1d49a162f25dc6a8238928445546e777c3e538148",
-  "libui-ng-ubuntu-arm64-static-release.zip"        => "10c24b6f0d87681a5aa22fad39c2d9823265d6f8575e2d28a54ef2c2cb10ea0a",
-  "libui-ng-ubuntu-x64-static-debug.zip"            => "7829f829c185f52e185d1b76a510801bf8dba2189f3b947c08d64b8aa934daf1",
-  "libui-ng-ubuntu-x64-static-release.zip"          => "15e67c1121f0be0a94d8e4d021a7f2fe7c6d552cdb4f4f3548a2f6ba8e14eafd",
-  "libui-ng-windows-x64-msvc-static-md-debug.zip"   => "39f7772ce44b6b327f0e0049d0a2c44de3f9ed10f5e8226d7add773bf620291f",
-  "libui-ng-windows-x64-msvc-static-md-release.zip" => "b7acce294604e3baf1fcd8fdd2f68bbeb8e049ab6adffaa340fe6896fd53b304",
-  "libui-ng-windows-x64-msvc-static-mt-debug.zip"   => "b2eb00ea1849b2b4f020b6deb7637ba24b8370ef5354c3f49b9e15f792e3e8e0",
-  "libui-ng-windows-x64-msvc-static-mt-release.zip" => "9f8eb367a21eb33b0c20ed4e262f4c26c1cf3aad98b38804c7f372630592a91e",
-  "libui-ng-windows-x64-ucrt-static-debug.zip"      => "bf21d97bfdafb3f8ef09c24fb9f148b84620df479d94447b2affffff4dc0d0f6",
-  "libui-ng-windows-x64-ucrt-static-release.zip"    => "88f66cc996713c27635bc6fbbf564f52999235c0d737885265e9c292c93746fd",
-  "libui-ng-windows-x86-msvc-static-md-debug.zip"   => "f1265e6bd6093b4f450c08abe72336af638f02330400b2df7808f1b78ff33fae",
-  "libui-ng-windows-x86-msvc-static-md-release.zip" => "915ab0de0f9c6969205395d10b2a4e05d5c6e9b91b8d671d5f221b3f2f8e449e",
-  "libui-ng-windows-x86-msvc-static-mt-debug.zip"   => "189a3779348672d39246d396fb24942cce1f5c77d1e18a78882c302b62b543b1",
-  "libui-ng-windows-x86-msvc-static-mt-release.zip" => "c0369eb9085d603f7a586394b660159fe7312b2dfefa8ee846a8acccb4cfcf5e",
+  "libui-ng-macos-arm64-static-debug.zip"           => "d816483c680f25a9bd82d4eacac02d8d159856510edd7330eb34cfc756faa928",
+  "libui-ng-macos-arm64-static-release.zip"         => "9495c34925f628e7626efc58ce14f09a7012997a183b860d735bfef3bfc1af42",
+  "libui-ng-macos-x64-static-debug.zip"             => "01fea37df43ef039ea438a57ba1f427af731575fba52f92b871fd4ea9fe055b3",
+  "libui-ng-macos-x64-static-release.zip"           => "ca50a5019ef546ef481cff1100979a808c974e4eaab0171912f9de7c4e64e2d4",
+  "libui-ng-ubuntu-arm64-static-debug.zip"          => "680d6f3ce87dcf4a4f431b69522b3a827d02df61ffa7bb165c151809115a85cf",
+  "libui-ng-ubuntu-arm64-static-release.zip"        => "e12ea8bbf17911dde064f2b34f72751e9dc7291e3b12cc5ed60e6aa7e41c15c1",
+  "libui-ng-ubuntu-x64-static-debug.zip"            => "952d809de7dca040b4a11cd5c167fbcfe095ad9b298476764654e84ee06c7ea5",
+  "libui-ng-ubuntu-x64-static-release.zip"          => "aacb9abd5465c00171a7ac32bc0af01f11438d0a711fc420adc2e916e1eb738e",
+  "libui-ng-windows-x64-msvc-static-md-debug.zip"   => "a801b41c32fe1c39ba6257d72d5355c89d05a1914cd2f542ea51f22cae67723b",
+  "libui-ng-windows-x64-msvc-static-md-release.zip" => "ca06e01f13b13249445808da678cb0b6532ee4bad4933a2954ee4ac09b5ad892",
+  "libui-ng-windows-x64-msvc-static-mt-debug.zip"   => "876ca2fd02594a51fe91f1c64bcf54e4c34bcabe953afec52ff141a2f996498b",
+  "libui-ng-windows-x64-msvc-static-mt-release.zip" => "da4763435503588fd8959e62152102906ee6b63657607d6dc53a49dea4f77161",
+  "libui-ng-windows-x64-ucrt-static-debug.zip"      => "f3245db32b3e309ef518130b241a3bfb8fb07959c5cad533b86184a46898db32",
+  "libui-ng-windows-x64-ucrt-static-release.zip"    => "d3a34fd296391aa7b9b40d168718825ad37753de761a6e66f67f7ac1a1122545",
+  "libui-ng-windows-x86-msvc-static-md-debug.zip"   => "9a471bb62d08b17acf99a935845b57963d406b0116b2b64d39abb722bc37d4d5",
+  "libui-ng-windows-x86-msvc-static-md-release.zip" => "43c835940dd26eb09f8a941e0cd107f40fd8ace4f47d474eb8a1b1259eace183",
+  "libui-ng-windows-x86-msvc-static-mt-debug.zip"   => "f3a40e5c14e947bbd8b3c13107e33b6e23677458f496eac3514f65c561a129db",
+  "libui-ng-windows-x86-msvc-static-mt-release.zip" => "c5e18e3f4d06ca6176739ef7d7cc6c6adc774731c17e2a82428e703e74a1762d",
 }
 
 # Path constants
