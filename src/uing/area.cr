@@ -63,7 +63,6 @@ module UIng
     end
 
     protected def after_destroy : Nil
-      @drop_handler = nil
       @drop_context = nil
       @area_handler = nil
     end

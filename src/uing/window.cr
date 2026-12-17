@@ -33,7 +33,6 @@ module UIng
     end
 
     protected def after_destroy : Nil
-      @drop_handler = nil
       @drop_context = nil
       if toolbar = @toolbar_ref
         toolbar.__detached_by__(self)

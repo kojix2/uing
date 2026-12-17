@@ -2,13 +2,12 @@ module UIng
   module Drop
     # A Window or Area that receives drops.
     module Target
-      @drop_handler : Handler?
       @drop_context : ::Box(CallbackContext)?
       @owns_drop_handler = false
 
       def drop_handler : Handler?
         check_available
-        @drop_handler
+        @drop_context.try &.object.last
       end
 
       # Replaces the current registration on the UI thread. Failure preserves
@@ -20,7 +19,6 @@ module UIng
         status = set_native_drop_handler(handler.accepts.value, handler.to_unsafe, context.as(Void*))
         raise Error.new(status) unless status.ok?
         @drop_context = context
-        @drop_handler = handler
         @owns_drop_handler = false
       end
 
@@ -32,7 +30,6 @@ module UIng
         check_available
         status = set_native_drop_handler(0_u32, Pointer(LibUI::DropHandler).null, Pointer(Void).null)
         raise Error.new(status) unless status.ok?
-        @drop_handler = nil
         @drop_context = nil
         @owns_drop_handler = false
       end
@@ -60,7 +57,7 @@ module UIng
 
       private def check_callback_drop_handler : Nil
         check_available
-        if @drop_handler && !@owns_drop_handler
+        if @drop_context && !@owns_drop_handler
           raise ArgumentError.new("drop callbacks cannot modify an explicit Handler; call clear_drop_handler first")
         end
       end
