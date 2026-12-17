@@ -21,6 +21,17 @@ module UIng
         check_available
         @ref_ptr
       end
+
+      # Tree lookups return nil when the control is unavailable.
+      protected def ref_ptr?
+        @ref_ptr unless released?
+      end
+    end
+
+    # Keep the availability check even if a subclass overrides to_unsafe.
+    protected def control_ptr : Pointer(LibUI::Control)
+      check_available
+      raw_control_ptr
     end
 
     private enum State
@@ -33,8 +44,9 @@ module UIng
 
     # Read the live tree even when libui-ng calls back during a container change.
     def parent : Control?
-      return if released? || is_a?(Window)
-      ptr = LibUI.control_parent(UIng.to_control(self))
+      return if is_a?(Window)
+      control = ref_ptr? || return
+      ptr = LibUI.control_parent(UIng.to_control(control))
       return if ptr.null?
       # An unknown native parent must never be mistaken for a detached control.
       ControlRegistry.lookup(ptr) || raise "Parent control is not registered with UIng"
@@ -64,7 +76,6 @@ module UIng
     end
 
     protected def check_can_destroy : Nil
-      check_available
       if parent
         raise "You cannot destroy a child control directly; remove it from its parent first"
       end
@@ -132,7 +143,7 @@ module UIng
     end
 
     def handle : Pointer(Void)
-      Pointer(Void).new(LibUI.control_handle(UIng.to_control(self)).to_u64)
+      Pointer(Void).new(LibUI.control_handle(control_ptr).to_u64)
     end
 
     # Sets a descriptive tooltip for this control.
@@ -140,52 +151,52 @@ module UIng
     # Container tooltips apply only to the container's own surface, not to its
     # children. For sliders, this temporarily replaces the value tooltip.
     def tooltip=(tooltip : String) : Nil
-      LibUI.control_set_tooltip(UIng.to_control(ref_ptr), tooltip)
+      LibUI.control_set_tooltip(control_ptr, tooltip)
     end
 
     # Removes this control's descriptive tooltip.
     def tooltip=(tooltip : Nil) : Nil
-      LibUI.control_set_tooltip(UIng.to_control(ref_ptr), Pointer(LibC::Char).null)
+      LibUI.control_set_tooltip(control_ptr, Pointer(LibC::Char).null)
     end
 
     def toplevel? : Bool
-      LibUI.control_toplevel(UIng.to_control(self)) != 0
+      LibUI.control_toplevel(control_ptr) != 0
     end
 
     def visible? : Bool
-      LibUI.control_visible(UIng.to_control(self)) != 0
+      LibUI.control_visible(control_ptr) != 0
     end
 
     def show : Nil
-      LibUI.control_show(UIng.to_control(self))
+      LibUI.control_show(control_ptr)
     end
 
     def hide : Nil
-      LibUI.control_hide(UIng.to_control(self))
+      LibUI.control_hide(control_ptr)
     end
 
     def enabled? : Bool
-      LibUI.control_enabled(UIng.to_control(self)) != 0
+      LibUI.control_enabled(control_ptr) != 0
     end
 
     def enable : Nil
-      LibUI.control_enable(UIng.to_control(self))
+      LibUI.control_enable(control_ptr)
     end
 
     def disable : Nil
-      LibUI.control_disable(UIng.to_control(self))
+      LibUI.control_disable(control_ptr)
     end
 
     # Requests keyboard focus if this control is attached to a visible,
     # enabled window and supports input. Native focus rules may reject it.
     def focus : Nil
-      LibUI.control_set_focus(UIng.to_control(ref_ptr))
+      LibUI.control_set_focus(control_ptr)
     end
 
     # Reports whether this control owns keyboard focus, including its internal
     # widgets. Window#focused? separately reports window activation.
     def focused? : Bool
-      LibUI.control_focused(UIng.to_control(ref_ptr)) != 0
+      LibUI.control_focused(control_ptr) != 0
     end
 
     # Overrides the minimum size this control requests from its parent.
@@ -200,7 +211,7 @@ module UIng
         raise ArgumentError.new("minimum width and height must be at least -1")
       end
 
-      control = UIng.to_control(ref_ptr)
+      control = control_ptr
       if LibUI.control_toplevel(control) != 0
         raise ArgumentError.new("minimum size cannot be set on a top-level control")
       end
@@ -209,7 +220,7 @@ module UIng
     end
 
     def enabled_to_user? : Bool
-      LibUI.control_enabled_to_user(UIng.to_control(self)) != 0
+      LibUI.control_enabled_to_user(control_ptr) != 0
     end
 
     def delete(child : Control)

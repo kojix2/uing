@@ -67,11 +67,11 @@ module UIng
     end
 
     def on_changed(&block : -> Nil) : Nil
-      check_available
+      ptr = ref_ptr
       @on_changed_box = ::Box.box(block)
       if boxed_data = @on_changed_box
         LibUI.multiline_entry_on_changed(
-          ref_ptr,
+          ptr,
           ->(_sender, data) : Nil {
             begin
               data_as_callback = ::Box(typeof(block)).unbox(data)
@@ -89,7 +89,7 @@ module UIng
     # it is heavy to get the text in the callback, so a separate method is provided.
 
     def on_changed_with_text(&block : String -> Nil) : Nil
-      check_available
+      ptr = ref_ptr
       wrapper = -> : Nil {
         current_text = text || ""
         block.call(current_text)
@@ -97,7 +97,7 @@ module UIng
       @on_changed_box = ::Box.box(wrapper)
       if boxed_data = @on_changed_box
         LibUI.multiline_entry_on_changed(
-          ref_ptr,
+          ptr,
           ->(_sender, data) : Nil {
             begin
               data_as_callback = ::Box(typeof(wrapper)).unbox(data)

@@ -34,7 +34,7 @@ module UIng
     end
 
     def on_toggled(&block : Bool -> Nil) : Nil
-      check_available
+      ptr = ref_ptr
       wrapper = -> : Nil {
         checked = checked?
         block.call(checked)
@@ -42,7 +42,7 @@ module UIng
       @on_toggled_box = ::Box.box(wrapper)
       if boxed_data = @on_toggled_box
         LibUI.checkbox_on_toggled(
-          ref_ptr,
+          ptr,
           ->(_sender, data) : Nil {
             begin
               data_as_callback = ::Box(typeof(wrapper)).unbox(data)

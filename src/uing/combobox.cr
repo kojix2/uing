@@ -53,7 +53,7 @@ module UIng
     end
 
     def on_selected(&block : Int32 -> Nil) : Nil
-      check_available
+      ptr = ref_ptr
       wrapper = -> : Nil {
         idx = selected || raise "Combobox selection callback fired without a selection"
         block.call(idx)
@@ -61,7 +61,7 @@ module UIng
       @on_selected_box = ::Box.box(wrapper)
       if boxed_data = @on_selected_box
         LibUI.combobox_on_selected(
-          ref_ptr,
+          ptr,
           ->(_sender, data) : Nil {
             begin
               data_as_callback = ::Box(typeof(wrapper)).unbox(data)

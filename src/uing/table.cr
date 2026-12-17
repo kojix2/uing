@@ -36,11 +36,11 @@ module UIng
     end
 
     def on_row_clicked(&block : LibC::Int -> Nil) : Nil
-      check_available
+      ptr = ref_ptr
       @on_row_clicked_box = ::Box.box(block)
       if boxed_data = @on_row_clicked_box
         LibUI.table_on_row_clicked(
-          ref_ptr,
+          ptr,
           ->(_table, row, data) : Nil {
             begin
               callback = ::Box(typeof(block)).unbox(data)
@@ -55,11 +55,11 @@ module UIng
     end
 
     def on_row_double_clicked(&block : LibC::Int -> Nil) : Nil
-      check_available
+      ptr = ref_ptr
       @on_row_double_clicked_box = ::Box.box(block)
       if boxed_data = @on_row_double_clicked_box
         LibUI.table_on_row_double_clicked(
-          ref_ptr,
+          ptr,
           ->(_table, row, data) : Nil {
             begin
               callback = ::Box(typeof(block)).unbox(data)
@@ -74,11 +74,11 @@ module UIng
     end
 
     def on_header_clicked(&block : LibC::Int -> Nil) : Nil
-      check_available
+      ptr = ref_ptr
       @on_header_clicked_box = ::Box.box(block)
       if boxed_data = @on_header_clicked_box
         LibUI.table_header_on_clicked(
-          ref_ptr,
+          ptr,
           ->(_table, column, data) : Nil {
             begin
               callback = ::Box(typeof(block)).unbox(data)
@@ -93,11 +93,11 @@ module UIng
     end
 
     def on_selection_changed(&block : Selection -> Nil) : Nil
-      check_available
+      ptr = ref_ptr
       @on_selection_changed_box = ::Box.box(block)
       if boxed_data = @on_selection_changed_box
         LibUI.table_on_selection_changed(
-          ref_ptr,
+          ptr,
           ->(table, data) : Nil {
             begin
               callback = ::Box(typeof(block)).unbox(data)

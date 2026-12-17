@@ -30,7 +30,7 @@ module UIng
     end
 
     def on_changed(&block : Float64, Float64, Float64, Float64 -> Nil) : Nil
-      check_available
+      ptr = ref_ptr
       wrapper = -> : Nil {
         r, g, b, a = color
         block.call(r, g, b, a)
@@ -38,7 +38,7 @@ module UIng
       @on_changed_box = ::Box.box(wrapper)
       if boxed_data = @on_changed_box
         LibUI.color_button_on_changed(
-          ref_ptr,
+          ptr,
           ->(_sender, data) : Nil {
             begin
               data_as_callback = ::Box(typeof(wrapper)).unbox(data)

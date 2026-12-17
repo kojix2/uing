@@ -34,8 +34,8 @@ module UIng
 
     # Returns the attached child, or nil when empty or pending destruction.
     def child : Control?
-      return if released?
-      ControlRegistry.lookup(LibUI.group_child(ref_ptr))
+      ptr = ref_ptr? || return
+      ControlRegistry.lookup(LibUI.group_child(ptr))
     end
 
     def child(&block : -> Control)

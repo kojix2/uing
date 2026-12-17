@@ -53,8 +53,8 @@ module UIng
     # Returns the child at a zero-based index, or nil if unavailable.
     # Hidden children and unselected pages keep their positions.
     def child_at(index : Int32) : Control?
-      return if released?
-      ControlRegistry.lookup(LibUI.tab_child_at(ref_ptr, index))
+      ptr = ref_ptr? || return
+      ControlRegistry.lookup(LibUI.tab_child_at(ptr, index))
     end
 
     private def index_of(child : Control) : Int32?
@@ -98,7 +98,7 @@ module UIng
     end
 
     def on_selected(&block : Int32 -> Nil) : Nil
-      check_available
+      ptr = ref_ptr
       wrapper = -> : Nil {
         idx = selected
         block.call(idx)
@@ -106,7 +106,7 @@ module UIng
       @on_selected_box = ::Box.box(wrapper)
       if boxed_data = @on_selected_box
         LibUI.tab_on_selected(
-          ref_ptr,
+          ptr,
           ->(_sender, data) : Nil {
             begin
               data_as_callback = ::Box(typeof(wrapper)).unbox(data)

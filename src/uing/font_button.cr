@@ -18,14 +18,14 @@ module UIng
 
     # Registers a callback that receives a retainable FontDescriptor.
     def on_changed(&block : FontDescriptor -> Nil) : Nil
-      check_available
+      ptr = ref_ptr
       wrapper = -> : Nil {
         block.call(font)
       }
       @on_changed_box = ::Box.box(wrapper)
       if boxed_data = @on_changed_box
         LibUI.font_button_on_changed(
-          ref_ptr,
+          ptr,
           ->(_sender, data) : Nil {
             begin
               data_as_callback = ::Box(typeof(wrapper)).unbox(data)

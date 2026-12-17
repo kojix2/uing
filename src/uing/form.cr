@@ -13,8 +13,8 @@ module UIng
     # Returns the child at a zero-based index, or nil if unavailable.
     # Hidden children keep their positions.
     def child_at(index : Int32) : Control?
-      return if released?
-      ControlRegistry.lookup(LibUI.form_child_at(ref_ptr, index))
+      ptr = ref_ptr? || return
+      ControlRegistry.lookup(LibUI.form_child_at(ptr, index))
     end
 
     def delete(child : Control)

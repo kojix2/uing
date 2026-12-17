@@ -64,7 +64,7 @@ module UIng
     # Invokes the block with the displayed wall-clock value in
     # `Time::Location.local`.
     def on_changed(&block : Time -> Nil) : Nil
-      check_available
+      ptr = ref_ptr
       wrapper = -> : Nil {
         LibUI.date_time_picker_time(ref_ptr, @tm)
         @tm.capture_native_zone
@@ -74,7 +74,7 @@ module UIng
       @on_changed_box = ::Box.box(wrapper)
       if boxed_data = @on_changed_box
         LibUI.date_time_picker_on_changed(
-          ref_ptr,
+          ptr,
           ->(_sender, data) : Nil {
             begin
               data_as_callback = ::Box(typeof(wrapper)).unbox(data)

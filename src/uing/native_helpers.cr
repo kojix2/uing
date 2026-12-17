@@ -1,8 +1,6 @@
 module UIng
-  # Convert control to Pointer(LibUI::Control)
   protected def self.to_control(control : Control)
-    control.check_available
-    control.to_unsafe.as(Pointer(LibUI::Control))
+    control.control_ptr
   end
 
   protected def self.to_control(control)

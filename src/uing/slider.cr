@@ -54,7 +54,7 @@ module UIng
     end
 
     def on_changed(&block : Int32 -> _) : Nil
-      check_available
+      ptr = ref_ptr
       wrapper = -> : Nil {
         v = value
         block.call(v)
@@ -62,7 +62,7 @@ module UIng
       @on_changed_box = ::Box.box(wrapper)
       if boxed_data = @on_changed_box
         LibUI.slider_on_changed(
-          ref_ptr,
+          ptr,
           ->(_sender, data) : Nil {
             begin
               data_as_callback = ::Box(typeof(wrapper)).unbox(data)
@@ -77,7 +77,7 @@ module UIng
     end
 
     def on_released(&block : Int32 -> Nil) : Nil
-      check_available
+      ptr = ref_ptr
       wrapper = -> : Nil {
         v = value
         block.call(v)
@@ -85,7 +85,7 @@ module UIng
       @on_released_box = ::Box.box(wrapper)
       if boxed_data = @on_released_box
         LibUI.slider_on_released(
-          ref_ptr,
+          ptr,
           ->(_sender, data) : Nil {
             begin
               data_as_callback = ::Box(typeof(wrapper)).unbox(data)

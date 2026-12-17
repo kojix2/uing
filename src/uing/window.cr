@@ -112,8 +112,8 @@ module UIng
 
     # Returns the attached child, or nil when empty or pending destruction.
     def child : Control?
-      return if released?
-      ControlRegistry.lookup(LibUI.window_child(ref_ptr))
+      ptr = ref_ptr? || return
+      ControlRegistry.lookup(LibUI.window_child(ptr))
     end
 
     def child(&block : -> Control)
@@ -195,14 +195,14 @@ module UIng
     end
 
     def on_position_changed(&block : (Int32, Int32) -> Nil)
-      check_available
+      ptr = ref_ptr
       wrapper = -> : Nil {
         x, y = position
         block.call(x, y)
       }
       if boxed_data = (@on_position_changed_box = ::Box.box(wrapper))
         LibUI.window_on_position_changed(
-          ref_ptr,
+          ptr,
           ->(_sender, data) : Nil {
             begin
               data_as_callback = ::Box(typeof(wrapper)).unbox(data)
@@ -217,14 +217,14 @@ module UIng
     end
 
     def on_content_size_changed(&block : (Int32, Int32) -> Nil)
-      check_available
+      ptr = ref_ptr
       wrapper = -> : Nil {
         x, y = content_size
         block.call(x, y)
       }
       if boxed_data = (@on_content_size_changed_box = ::Box.box(wrapper))
         LibUI.window_on_content_size_changed(
-          ref_ptr,
+          ptr,
           ->(_sender, data) : Nil {
             begin
               data_as_callback = ::Box(typeof(wrapper)).unbox(data)
@@ -239,13 +239,13 @@ module UIng
     end
 
     def on_closing(&block : -> Bool)
-      check_available
+      ptr = ref_ptr
       wrapper = -> : Bool {
         handle_closing(block)
       }
       if boxed_data = (@on_closing_box = ::Box.box(wrapper))
         LibUI.window_on_closing(
-          ref_ptr,
+          ptr,
           ->(_sender, data) : LibC::Int {
             begin
               data_as_callback = ::Box(typeof(wrapper)).unbox(data)
@@ -269,11 +269,11 @@ module UIng
     end
 
     def on_focus_changed(&block : Bool -> Nil)
-      check_available
+      ptr = ref_ptr
       wrapper = -> : Nil { block.call(focused?) }
       if boxed_data = (@on_focus_changed_box = ::Box.box(wrapper))
         LibUI.window_on_focus_changed(
-          ref_ptr,
+          ptr,
           ->(_sender, data) : Nil {
             begin
               data_as_callback = ::Box(typeof(wrapper)).unbox(data)
