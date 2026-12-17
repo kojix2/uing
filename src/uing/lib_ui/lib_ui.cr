@@ -91,11 +91,14 @@ module UIng
     fun quit = uiQuit
     fun queue_main = uiQueueMain(f : (Pointer(Void) -> Void), data : Pointer(Void))
     fun timer = uiTimer(milliseconds : LibC::Int, f : (Pointer(Void) -> LibC::Int), data : Pointer(Void))
+    fun queue_main_with_release = uiQueueMainWithRelease(f : (Void* -> Void), data : Void*, release : (Void* -> Void)) : LibC::Int
+    fun timer_with_release = uiTimerWithRelease(milliseconds : LibC::Int, f : (Void* -> LibC::Int), data : Void*, release : (Void* -> Void)) : LibC::Int
     fun on_should_quit = uiOnShouldQuit(f : (Pointer(Void) -> LibC::Int), data : Pointer(Void))
     fun free_text = uiFreeText(text : Pointer(LibC::Char))
     fun free_text_array = uiFreeTextArray(texts : Pointer(Pointer(LibC::Char)))
     # Control is a struct
     fun control_destroy = uiControlDestroy(c : Pointer(Control))
+    fun control_destroy_pending = uiControlDestroyPending(c : Pointer(Control)) : LibC::Int
     fun control_on_destroyed = uiControlOnDestroyed(c : Pointer(Control), f : (Pointer(Control), Pointer(Void) -> Void), data : Pointer(Void))
     fun control_set_tooltip = uiControlSetTooltip(c : Pointer(Control), tooltip : Pointer(LibC::Char))
     fun control_handle = uiControlHandle(c : Pointer(Control)) : UIntPtr

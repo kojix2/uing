@@ -60,7 +60,7 @@ module UIng
     end
 
     protected def check_available : Nil
-      raise "#{self.class} has already been destroyed" unless @state.alive?
+      raise "#{self.class} has already been destroyed" if released?
     end
 
     protected def check_can_destroy : Nil
@@ -106,12 +106,18 @@ module UIng
       LibUI.control_destroy(raw_control_ptr)
     end
 
+    protected def native_destroy_pending? : Bool
+      ptr = raw_control_ptr
+      !ptr.null? && LibUI.control_destroy_pending(ptr) != 0
+    end
+
     def released? : Bool
-      !@state.alive?
+      # Only query C while our pointer is live. An ancestor may be pending.
+      !@state.alive? || native_destroy_pending?
     end
 
     def destroy : Nil
-      return unless @state.alive?
+      return if released?
       # libui-ng rejects uiFreeControl() while the control still has a parent.
       # Ask callers to detach with the container's delete/remove API instead.
       check_can_destroy

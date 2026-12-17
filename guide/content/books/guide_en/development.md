@@ -40,6 +40,10 @@ visual styles.
 
 ## Memory safety
 
+- `uiQueueMainWithRelease` and `uiTimerWithRelease` notify UIng when to drop
+  callback roots, including when shutdown cancels a pending callback.
+- `uiControlDestroyPending` makes held child wrappers unavailable as soon as
+  an ancestor is pending destruction.
 - The control registry retains wrappers until native destruction. Read parent
   and child relationships from libui-ng and use the registry to look up the
   original wrappers. Selection callbacks can run during a tab update.

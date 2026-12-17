@@ -18,4 +18,8 @@ describe UIng do
     UIng.uninit
     UIng.uninit
   end
+
+  it "rejects queueing before initialization" do
+    expect_raises(RuntimeError, /must be initialized/) { UIng.queue_main { } }
+  end
 end

@@ -177,14 +177,15 @@ require "../spec_helper"
         callback_errors = [] of Exception
         destroy_was_requested = false
         children_hidden = false
+        pending_controls_unavailable = false
 
         UIng.on_error { |error, _context| callback_errors << error }
         begin
           # Exercise several complete native ownership trees. Keeping every
           # control attached to a Window also mirrors real application usage and
           # avoids testing GTK's unrelated floating-widget behavior.
-          windows = Array(UIng::Window).new(8) do |index|
-            window = UIng::Window.new("UIng lifecycle spec #{index}", 320, 200)
+          windows = Array(NativeLifecycleWindow).new(8) do |index|
+            window = NativeLifecycleWindow.new("UIng lifecycle spec #{index}", 320, 200)
             box = UIng::Box.new(:horizontal)
             button = UIng::Button.new("child #{index}")
             box.append(button)
@@ -201,11 +202,15 @@ require "../spec_helper"
             windows.each(&.destroy)
             children_hidden = windows.all? { |window| window.child.nil? } &&
                               controls.select(UIng::Box).all? { |box| box.child_at(0).nil? }
+            pending_controls_unavailable = controls.all? do |control|
+              control.released? && pointer_is_unavailable?(control)
+            end
+            controls.each(&.destroy)
             destroy_was_requested = true
           end
 
           deadline = Time.instant + 5.seconds
-          until destroy_was_requested && controls.all?(&.released?)
+          until destroy_was_requested && windows.all?(&.native_destroyed?)
             UIng.main_step(false)
             raise "timed out waiting for native destruction callbacks" if Time.instant >= deadline
             sleep 1.millisecond
@@ -216,6 +221,7 @@ require "../spec_helper"
 
         callback_errors.should be_empty
         children_hidden.should be_true
+        pending_controls_unavailable.should be_true
         controls.each do |control|
           control.parent.should be_nil
           pointer_is_unavailable?(control).should be_true

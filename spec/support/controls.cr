@@ -11,7 +11,16 @@ module UIng
 end
 
 module SpecSupport
+  # Synthetic registry addresses cannot be passed to libui-ng.
+  module SyntheticControl
+    def native_destroy_pending? : Bool
+      false
+    end
+  end
+
   class LifetimeControl < UIng::Control
+    include SyntheticControl
+
     @ref_ptr : Pointer(UIng::LibUI::Button)
 
     getter? cleaned_up = false
@@ -71,6 +80,8 @@ module SpecSupport
   end
 
   class RegistryWindow < UIng::Window
+    include SyntheticControl
+
     def initialize(address : UInt64)
       @ref_ptr = Pointer(UIng::LibUI::Window).new(address)
       register_control(install_destroy_callback: false)
@@ -89,6 +100,8 @@ module SpecSupport
   end
 
   class RegistryArea < UIng::Area
+    include SyntheticControl
+
     def initialize(address : UInt64)
       @ref_ptr = Pointer(UIng::LibUI::Area).new(address)
       register_control(install_destroy_callback: false)

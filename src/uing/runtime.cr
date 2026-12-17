@@ -20,13 +20,9 @@ module UIng
   # Set Size field for future libui-ng compatibility (currently unused)
   @@init_options.value.size = LibC::SizeT.new(sizeof(LibUI::InitOptions))
 
-  # Keep managed timer callback data alive until libui-ng observes a stop or
-  # uiUninit() cancels its native timers. A stopped Timer drops its user Proc
-  # immediately, but its Box must remain valid until then.
-  @@managed_timer_boxes = {} of Pointer(Void) => Timer
-
-  # Temporary storage for queue_main callback boxes (automatically cleaned up)
-  @@queue_callback_boxes = [] of Pointer(Void)
+  # The keys keep the boxed data alive. A timer also needs to be stopped
+  # when shutdown cancels it before the next tick.
+  @@async_callbacks = {} of Pointer(Void) => Timer?
 
   # Storage for on_should_quit callback (libui-ng supports only one callback)
   @@should_quit_callback_box : Pointer(Void)?
@@ -70,12 +66,6 @@ module UIng
         # fiber could initialize libui-ng between native uninit and invalidating
         # wrappers retained from the previous runtime.
         Menu.reset_after_uninit
-        # Clear global callback storage after native shutdown.
-        @@callback_mutex.synchronize do
-          @@managed_timer_boxes.each_value(&.stop)
-          @@managed_timer_boxes.clear
-          @@queue_callback_boxes.clear
-        end
         @@initialized = false
       end
     end
@@ -98,25 +88,41 @@ module UIng
     LibUI.quit
   end
 
+  private def self.release_async(data : Pointer(Void)) : Nil
+    timer = @@callback_mutex.synchronize { @@async_callbacks.delete(data) }
+    timer.try &.stop
+  end
+
+  private def self.register_async(data : Pointer(Void), timer : Timer? = nil, &) : Nil
+    @@lifecycle_mutex.synchronize do
+      unless @@initialized
+        kind = timer ? "registering a timer" : "queueing a callback"
+        raise RuntimeError.new("UIng must be initialized before #{kind}")
+      end
+      @@callback_mutex.synchronize { @@async_callbacks[data] = timer }
+      begin
+        yield
+      rescue error
+        release_async(data)
+        raise error
+      end
+    end
+  end
+
   def self.queue_main(&callback : -> Nil) : Nil
     boxed_data = ::Box.box(callback)
-    # Store in global array to prevent GC collection during callback execution
-    @@callback_mutex.synchronize do
-      @@queue_callback_boxes << boxed_data
-    end
-    LibUI.queue_main(->(data) : Nil do
+    run = ->(data : Pointer(Void)) : Nil do
       begin
-        data_as_callback = ::Box(typeof(callback)).unbox(data)
-        data_as_callback.call
+        ::Box(typeof(callback)).unbox(data).call
       rescue e
         UIng.handle_callback_error(e, "UIng.queue_main")
-      ensure
-        # Remove from global array after execution to prevent memory leak
-        @@callback_mutex.synchronize do
-          @@queue_callback_boxes.delete(data)
-        end
       end
-    end, boxed_data)
+    end
+    register_async(boxed_data) do
+      if LibUI.queue_main_with_release(run, boxed_data, ->release_async(Pointer(Void))) == 0
+        raise "libui-ng rejected the queued callback"
+      end
+    end
   end
 
   # Schedules a repeating callback on the UI thread at an interval given in
@@ -141,23 +147,12 @@ module UIng
     timer = Timer.__create__(callback)
     boxed_data = ::Box.box(timer)
 
-    @@lifecycle_mutex.synchronize do
-      raise RuntimeError.new("UIng must be initialized before registering a timer") unless @@initialized
-
-      @@callback_mutex.synchronize { @@managed_timer_boxes[boxed_data] = timer }
-      begin
-        LibUI.timer(milliseconds, ->(data) : LibC::Int do
-          managed_timer = ::Box(Timer).unbox(data)
-          keep_running = managed_timer.__tick__
-          unless keep_running
-            @@callback_mutex.synchronize { @@managed_timer_boxes.delete(data) }
-          end
-          keep_running ? 1_i32 : 0_i32
-        end, boxed_data)
-      rescue error
-        @@callback_mutex.synchronize { @@managed_timer_boxes.delete(boxed_data) }
-        timer.stop
-        raise error
+    tick = ->(data : Pointer(Void)) : LibC::Int do
+      ::Box(Timer).unbox(data).__tick__ ? 1_i32 : 0_i32
+    end
+    register_async(boxed_data, timer) do
+      if LibUI.timer_with_release(milliseconds, tick, boxed_data, ->release_async(Pointer(Void))) == 0
+        raise "libui-ng rejected the timer"
       end
     end
 
