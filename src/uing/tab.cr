@@ -130,10 +130,6 @@ module UIng
       clear_on_selected
     end
 
-    def to_unsafe
-      ref_ptr
-    end
-
     private def check_insert_index(index : Int32) : Nil
       if index < 0 || index > num_pages
         raise IndexError.new("Index out of bounds")

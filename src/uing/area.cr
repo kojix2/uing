@@ -191,10 +191,6 @@ module UIng
       LibUI.area_begin_user_window_resize(ref_ptr, edge)
     end
 
-    def to_unsafe
-      ref_ptr
-    end
-
     private def require_scrolling(method : String) : Nil
       check_available
       raise ArgumentError.new("Area##{method} requires a scrolling Area") unless @scrolling

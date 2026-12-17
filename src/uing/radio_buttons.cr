@@ -68,9 +68,5 @@ module UIng
     def on_selected(callback : Nil) : Nil
       clear_on_selected
     end
-
-    def to_unsafe
-      ref_ptr
-    end
   end
 end

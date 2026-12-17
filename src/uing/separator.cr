@@ -18,9 +18,5 @@ module UIng
                  end
       register_control
     end
-
-    def to_unsafe
-      ref_ptr
-    end
   end
 end

@@ -39,9 +39,5 @@ module UIng
     def reset_font_size : Nil
       LibUI.label_reset_font_size(ref_ptr)
     end
-
-    def to_unsafe
-      ref_ptr
-    end
   end
 end

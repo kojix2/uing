@@ -119,10 +119,6 @@ module UIng
       clear_on_released
     end
 
-    def to_unsafe
-      ref_ptr
-    end
-
     private def set_native_range(min : Int32, max : Int32) : Nil
       LibUI.slider_set_range(ref_ptr, min, max)
     end

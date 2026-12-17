@@ -53,9 +53,5 @@ module UIng
     def on_clicked(callback : Nil) : Nil
       clear_on_clicked
     end
-
-    def to_unsafe
-      ref_ptr
-    end
   end
 end

@@ -359,9 +359,5 @@ module UIng
     def on_focus_changed(callback : Nil) : Nil
       clear_on_focus_changed
     end
-
-    def to_unsafe
-      ref_ptr
-    end
   end
 end

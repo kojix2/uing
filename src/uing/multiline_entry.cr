@@ -130,9 +130,5 @@ module UIng
     def on_changed_with_text(callback : Nil) : Nil
       clear_on_changed_with_text
     end
-
-    def to_unsafe
-      ref_ptr
-    end
   end
 end

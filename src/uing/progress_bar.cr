@@ -16,9 +16,5 @@ module UIng
     def value=(n : Int32) : Nil
       LibUI.progress_bar_set_value(ref_ptr, n)
     end
-
-    def to_unsafe
-      ref_ptr
-    end
   end
 end

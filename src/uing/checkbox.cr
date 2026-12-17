@@ -65,9 +65,5 @@ module UIng
     def on_toggled(callback : Nil) : Nil
       clear_on_toggled
     end
-
-    def to_unsafe
-      ref_ptr
-    end
   end
 end

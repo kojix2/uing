@@ -76,9 +76,5 @@ module UIng
     def padded=(padded : Bool) : Nil
       LibUI.box_set_padded(ref_ptr, padded ? 1 : 0)
     end
-
-    def to_unsafe
-      ref_ptr
-    end
   end
 end

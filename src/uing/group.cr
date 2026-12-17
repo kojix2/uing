@@ -64,9 +64,5 @@ module UIng
     def margined=(margined : Bool) : Nil
       LibUI.group_set_margined(ref_ptr, margined ? 1 : 0)
     end
-
-    def to_unsafe
-      ref_ptr
-    end
   end
 end

@@ -8,10 +8,6 @@ module SpecSupport
     def initialize
       @ref_ptr = Pointer(UIng::LibUI::Button).null
     end
-
-    def to_unsafe
-      ref_ptr
-    end
   end
 
   module SingleChild

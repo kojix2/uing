@@ -152,10 +152,6 @@ module UIng
       clear_on_selection_changed
     end
 
-    def to_unsafe
-      ref_ptr
-    end
-
     def header_visible=(value : Bool)
       LibUI.table_header_set_visible(ref_ptr, value ? 1 : 0)
     end

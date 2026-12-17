@@ -43,10 +43,6 @@ module SpecSupport
       @parent = nil
       @cleaned_up = true
     end
-
-    def to_unsafe
-      ref_ptr
-    end
   end
 
   class LifetimeContainer < SpecSupport::LifetimeControl

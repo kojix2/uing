@@ -227,6 +227,8 @@ module UIng
       raise "delete(child : Control) is not implemented for #{self.class}"
     end
 
-    abstract def to_unsafe
+    def to_unsafe
+      ref_ptr
+    end
   end
 end

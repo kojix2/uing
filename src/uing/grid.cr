@@ -70,10 +70,6 @@ module UIng
       LibUI.grid_set_padded(ref_ptr, padded ? 1 : 0)
     end
 
-    def to_unsafe
-      ref_ptr
-    end
-
     private def check_spans(xspan : Int32, yspan : Int32) : Nil
       raise ArgumentError.new("xspan must be at least 1") if xspan < 1
       raise ArgumentError.new("yspan must be at least 1") if yspan < 1

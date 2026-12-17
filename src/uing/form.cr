@@ -59,9 +59,5 @@ module UIng
     def padded=(padded : Bool) : Nil
       LibUI.form_set_padded(ref_ptr, padded ? 1 : 0)
     end
-
-    def to_unsafe
-      ref_ptr
-    end
   end
 end
