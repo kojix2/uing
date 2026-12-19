@@ -6,29 +6,33 @@ require "../spec_helper"
     after_all { UIng.uninit }
     after_each { UIng.on_error(nil) }
 
-    it "reads logical dimensions from libui-ng and preserves them in a copy" do
+    it "preserves logical dimensions when copying and frees each image independently" do
       image = UIng::Image.new(12.5, 7.5) do
         append(Bytes.new(25 * 15 * 4), 25, 15, 25 * 4)
       end
-      begin
-        image.size.should eq({12.5, 7.5})
-        image.width.should eq(12.5)
-        image.height.should eq(7.5)
+      image.size.should eq({12.5, 7.5})
+      image.width.should eq(12.5)
+      image.height.should eq(7.5)
 
-        image.append(Bytes.new(50 * 30 * 4), 50, 30, 50 * 4)
-        image.size.should eq({12.5, 7.5})
+      pixels = Bytes.new(50 * 30 * 4)
+      image.append(pixels.to_unsafe, 50, 30, 50 * 4)
+      image.size.should eq({12.5, 7.5})
 
-        copy = image.copy
-        begin
-          copy.size.should eq({12.5, 7.5})
-        ensure
-          copy.free
-        end
-      ensure
-        image.free
-      end
+      copy = image.copy
+      clone = image.clone
+      copy.to_unsafe.should_not eq(image.to_unsafe)
+      clone.to_unsafe.should_not eq(image.to_unsafe)
+      clone.to_unsafe.should_not eq(copy.to_unsafe)
+      image.free
 
+      copy.size.should eq({12.5, 7.5})
+      clone.size.should eq({12.5, 7.5})
       expect_raises(Exception, /already been released/) { image.size }
+      expect_raises(Exception, /already been released/) { image.clone }
+    ensure
+      clone.try &.free
+      copy.try &.free
+      image.try &.free
     end
 
     it "frees an Image when its configuration block raises" do

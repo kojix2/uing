@@ -51,8 +51,10 @@ describe UIng::Image do
       expect_raises(ArgumentError, /pixel width is too large/) do
         image.append(pixels.to_unsafe, Int32::MAX // 4 + 1, 1, Int32::MAX)
       end
-      expect_raises(ArgumentError, /too large to retain for copying/) do
-        image.append(pixels.to_unsafe, 1, Int32::MAX, Int32::MAX)
+      if sizeof(LibC::SizeT) == 4
+        expect_raises(ArgumentError, /too large to address on this platform/) do
+          image.append(pixels.to_unsafe, 1, 3, Int32::MAX)
+        end
       end
     end
 
