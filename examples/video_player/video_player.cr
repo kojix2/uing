@@ -24,6 +24,7 @@ class VideoPlayerApp
   @current_time_label : UIng::Label?
   @duration_label : UIng::Label?
   @mpv_player : MPVPlayer?
+  @event_timer : UIng::Timer?
   @video_width : Int64 = 0_i64
   @video_height : Int64 = 0_i64
   @syncing_controls = false
@@ -282,7 +283,7 @@ class VideoPlayerApp
 
   def on_window_closing
     UIng.quit
-    true
+    false # Keep the video surface alive until mpv has stopped.
   end
 
   def on_should_quit
@@ -301,17 +302,28 @@ class VideoPlayerApp
     puts "Loading video: #{@video_file}"
   rescue ex
     puts "Error initializing video player: #{ex.message}"
-    main_window.msg_box_error(
-      "Error",
-      "Failed to initialize video player: #{ex.message}"
-    )
-    UIng.quit
+    begin
+      main_window.msg_box_error(
+        "Error",
+        "Failed to initialize video player: #{ex.message}"
+      )
+    ensure
+      UIng.quit
+    end
   end
 
   def run
-    # Initialize UIng
-    UIng.init
+    UIng.init do
+      begin
+        setup_window
+        UIng.main
+      ensure
+        shutdown
+      end
+    end
+  end
 
+  private def setup_window
     # Create main window
     @main_window = UIng::Window.new("libmpv Video Player", 640, 480, true)
     main_window.margined = true
@@ -342,14 +354,24 @@ class VideoPlayerApp
 
     # Set up quit handler
     UIng.on_should_quit { on_should_quit }
-    UIng.main
-    UIng.uninit
+  end
+
+  private def shutdown : Nil
+    @event_timer.try &.stop
+    @event_timer = nil
+    @mpv_player.try &.close
+    @mpv_player = nil
+  ensure
+    if window = @main_window
+      window.destroy unless window.released?
+      @main_window = nil
+    end
   end
 
   private def configure_player(player : MPVPlayer)
     player.embed_in(video_area)
     player.initialize_player
-    UIng.timer(350.milliseconds) { process_mpv_events }
+    @event_timer = UIng.timer(350.milliseconds) { process_mpv_events }
     player.observe_property("media-title", LibMPV::MPVFormat::None)
     player.volume = INITIAL_VOLUME
   end

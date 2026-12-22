@@ -36,8 +36,17 @@ class MPVPlayer
     @initialized = true
   end
 
+  def close : Nil
+    handle = @mpv
+    return if handle.null?
+
+    @mpv = Pointer(Void).null
+    @initialized = false
+    LibMPV.mpv_terminate_destroy(handle)
+  end
+
   def finalize
-    LibMPV.mpv_terminate_destroy(@mpv) unless @mpv.null?
+    close
   end
 
   # ============================================================================
